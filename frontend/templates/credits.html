@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ game_title }} - Credits</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/menu.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        .credits-wrapper {
+            position: relative; z-index: 10; width: 100%; height: 100vh;
+            display: flex; justify-content: center; align-items: flex-end; overflow: hidden;
+        }
+        .credits-container {
+            text-align: center; max-width: 650px; padding: 40px;
+            transition: transform 0.1s linear;
+            transform: translateY(0);
+        }
+        /* CHỈ CHẠY KHI HOVER VÀO VÙNG CREDITS */
+        .credits-scroll-area {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 50%; height: 100%; z-index: 15; cursor: ns-resize;
+        }
+        .credits-scroll-area:hover ~ .credits-container,
+        .credits-container:hover {
+            animation: credits-scroll 35s linear infinite;
+        }
+        .credits-container:hover { animation-play-state: running; }
+        @keyframes credits-scroll {
+            0% { transform: translateY(70vh); }
+            100% { transform: translateY(-180%); }
+        }
+        .credits-title {
+            font-size: 28px; color: #ff0000;
+            text-shadow: 0 0 30px rgba(255,0,0,0.6); margin-bottom: 35px; letter-spacing: 3px;
+        }
+        .credits-section { margin-bottom: 25px; }
+        .credits-section h2 {
+            font-size: 14px; color: #ffcc00; margin-bottom: 12px;
+            text-shadow: 0 0 10px rgba(255,204,0,0.4);
+        }
+        .credits-section p { font-size: 10px; color: #ccc; margin: 4px 0; line-height: 1.5; }
+        .credits-section .role { color: #888; font-size: 9px; }
+        .credits-section .name { color: #fff; font-size: 11px; }
+        .credits-warning {
+            font-size: 9px; color: #f44; margin-top: 40px;
+            animation: warning-pulse 1s ease-in-out infinite;
+        }
+        @keyframes warning-pulse {
+            0%,100%{opacity:0.5;} 50%{opacity:1;}
+        }
+        .scroll-hint {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+            color: #888; font-size: 12px; z-index: 16; pointer-events: none;
+            animation: hint-fade 3s ease-in-out infinite;
+        }
+        @keyframes hint-fade {
+            0%,100%{opacity:0.3;} 50%{opacity:1;}
+        }
+        .back-button {
+            position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); z-index: 20;
+            display: inline-block; padding: 10px 35px;
+            background: rgba(20,0,0,0.9); border: 2px solid #440000; color: #ccc;
+            font-family: 'Press Start 2P', monospace; font-size: 12px;
+            text-decoration: none; cursor: pointer; transition: all 0.3s ease;
+        }
+        .back-button:hover { border-color: #f00; color: #fff; box-shadow: 0 0 20px rgba(255,0,0,0.3); }
+    </style>
+</head>
+<body class="menu-body">
+    <div class="parallax-bg">
+        <div class="parallax-layer layer-far"></div>
+        <div class="parallax-layer layer-mid"></div>
+        <div class="parallax-layer layer-near"></div>
+    </div>
+    <div class="vignette-overlay"></div>
+
+    <div class="credits-wrapper">
+        <div class="credits-scroll-area" title="Di chuột vào đây để xem credits"></div>
+        <p class="scroll-hint">🖱 ĐƯA CHUỘT VÀO GIỮA MÀN HÌNH ĐỂ XEM CREDITS</p>
+        
+        <div class="credits-container" id="credits-container">
+            <h1 class="credits-title">CREDITS</h1>
+            
+            <div class="credits-section">
+                <h2>🎮 GAME DESIGN</h2>
+                <p class="name">Project Lead & Game Design</p>
+                <p class="role">[Your Name]</p>
+            </div>
+            
+            <div class="credits-section">
+                <h2>💻 PROGRAMMING</h2>
+                <p class="name">Backend Development</p>
+                <p class="role">Python / Flask / MediaPipe Integration</p>
+                <p class="name">Frontend Development</p>
+                <p class="role">HTML5 Canvas / JavaScript / CSS3</p>
+                <p class="name">AI Assisted Development</p>
+                <p class="role">Claude (Anthropic) - Code Generation & Architecture</p>
+            </div>
+            
+            <div class="credits-section">
+                <h2>🎨 ART & ASSETS</h2>
+                <p class="name">Pixel Art Sprites</p>
+                <p class="role">AI Generated + Manual Editing</p>
+                <p class="name">Background Art</p>
+                <p class="role">AI Generated + Parallax Setup</p>
+                <p class="name">UI Elements</p>
+                <p class="role">Custom Pixel Art Design</p>
+            </div>
+            
+            <div class="credits-section">
+                <h2>🎵 AUDIO</h2>
+                <p class="name">Sound Effects</p>
+                <p class="role">Generated SFX + FreeSound.org</p>
+                <p class="name">Music</p>
+                <p class="role">Incompetech / OpenGameArt / Epidemic Sound</p>
+            </div>
+            
+            <div class="credits-section">
+                <h2>🔧 TECHNOLOGY</h2>
+                <p class="name">Game Engine</p>
+                <p class="role">Custom Python Backend + HTML5 Frontend</p>
+                <p class="name">Gesture Detection</p>
+                <p class="role">Google MediaPipe Hands</p>
+                <p class="name">Real-time Communication</p>
+                <p class="role">Flask-SocketIO / WebSocket</p>
+                <p class="name">Database</p>
+                <p class="role">SQLAlchemy + SQLite</p>
+            </div>
+            
+            <div class="credits-section">
+                <h2>📖 INSPIRATION</h2>
+                <p class="name">Contra Series</p>
+                <p class="role">Konami (1987-2024)</p>
+                <p class="name">Dead Space</p>
+                <p class="role">EA / Visceral Games</p>
+                <p class="name">John Carpenter's The Thing</p>
+                <p class="role">Body Horror Inspiration</p>
+            </div>
+            
+            <div class="credits-section">
+                <h2>🙏 SPECIAL THANKS</h2>
+                <p class="name">Open Source Community</p>
+                <p class="role">MediaPipe, Flask, Socket.IO</p>
+                <p class="name">Game Dev Community</p>
+                <p class="role">Craftpix, OpenGameArt, Itch.io</p>
+            </div>
+            
+            <p class="credits-warning">⚠ CẢNH BÁO: Game có chứa các yếu tố kinh dị, jump-scare, và hình ảnh máu me. Không dành cho người yếu tim!</p>
+            
+            <p style="color:#666;font-size:9px;margin-top:25px;">
+                CONTRA: HỒNG THỦY KÝ SINH © 2024<br>
+                Phiên bản 2.0 - Kinh Dị Sinh Tồn<br>
+                "Cơn hồng thủy không phải nước. Nó là thịt. Nó ở trong ngươi."
+            </p>
+        </div>
+    </div>
+    
+    <a href="/menu" class="back-button">← QUAY LẠI</a>
+</body>
+</html>

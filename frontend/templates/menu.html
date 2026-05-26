@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ game_title }} - Menu</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/menu.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/horror_effects.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <audio id="menu-bgm" loop preload="auto">
+        <source src="{{ url_for('static', filename='assets/audio/menu_bgm.mp3') }}" type="audio/mpeg">
+    </audio>
+</head>
+
+<body class="menu-body">
+    <div id="app">
+        <!-- BACKGROUND PARALLAX -->
+        <div class="parallax-bg">
+            <div class="parallax-layer layer-far"></div>
+            <div class="parallax-layer layer-mid"></div>
+            <div class="parallax-layer layer-near"></div>
+        </div>
+
+        <!-- VIGNETTE OVERLAY -->
+        <div class="vignette-overlay"></div>
+
+        <!-- SCREEN GLITCH OVERLAY -->
+        <div id="glitch-overlay"></div>
+
+        <!-- MAIN MENU -->
+        <div id="main-menu" class="menu-container menu-scaled">
+            <!-- LOGO -->
+            <div class="logo-container">
+                <img src="{{ url_for('static', filename='assets/ui/logo.png') }}" alt="CONTRA: HỒNG THỦY KÝ SINH"
+                    class="game-logo" id="game-logo">
+                <div class="logo-subtitle">Parasite Deluge - The Last War</div>
+                <div class="logo-blood-drip"></div>
+            </div>
+
+            <!-- MENU ITEMS -->
+            <nav class="menu-nav" id="menu-nav">
+                <a href="/game" class="menu-item btn-menu">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                    <!-- <span class="menu-icon">▶</span> -->
+                    <span class="menu-text">CHƠI MỚI</span>
+                </a>
+
+                <a href="/stage-select" class="menu-item btn-menu">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                    <!-- <span class="menu-icon">☰</span> -->
+                    <span class="menu-text">CHỌN MÀN</span>
+                </a>
+
+                <a href="/leaderboard" class="menu-item btn-menu">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                    <!-- <span class="menu-icon">🏆</span> -->
+                    <span class="menu-text">BẢNG XẾP HẠNG</span>
+                </a>
+
+                <a href="/settings" class="menu-item btn-menu">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                    <!-- <span class="menu-icon">⚙</span> -->
+                    <span class="menu-text">CÀI ĐẶT</span>
+                </a>
+
+                <a href="/credits" class="menu-item btn-menu">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                    <!-- <span class="menu-icon">©</span> -->
+                    <span class="menu-text">CREDITS</span>
+                </a>
+            </nav>
+
+            <!-- VERSION + ATMOSPHERE TEXT -->
+            <div class="menu-footer">
+                <p class="version-text">v2.0 - Kinh Dị Sinh Tồn</p>
+                <p class="atmosphere-text" id="atmosphere-text"></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+    <script>
+        // QUẢN LÝ NHẠC NỀN MENU
+        (function () {
+            let bgm = document.getElementById('menu-bgm');
+            let isPlaying = false;
+
+            // Thiết lập âm lượng (0.0 đến 1.0) - mặc định 0.3 cho nhẹ nhàng
+            if (bgm) {
+                bgm.volume = 0.3;
+
+                // Hàm phát nhạc (cần có tương tác từ user)
+                function tryPlay() {
+                    if (!isPlaying) {
+                        bgm.play().then(() => {
+                            isPlaying = true;
+                            console.log('🎵 Menu BGM started');
+                        }).catch(e => {
+                            console.log('⚠️ Auto-play blocked, waiting for user interaction:', e);
+                            // Chờ người dùng click bất kỳ đâu để phát
+                            document.body.addEventListener('click', function playOnClick() {
+                                bgm.play().then(() => {
+                                    isPlaying = true;
+                                    console.log('🎵 Menu BGM started (after user interaction)');
+                                }).catch(err => console.log('Still cannot play:', err));
+                                document.body.removeEventListener('click', playOnClick);
+                            }, { once: true });
+                        });
+                    }
+                }
+
+                // Thử phát ngay (có thể bị trình duyệt chặn)
+                tryPlay();
+
+                // Khi người dùng click vào menu items cũng kích hoạt nhạc nếu chưa phát
+                document.querySelectorAll('.menu-item').forEach(item => {
+                    item.addEventListener('click', function () {
+                        if (!isPlaying) {
+                            bgm.play().then(() => isPlaying = true).catch(e => console.log(e));
+                        }
+                    });
+                });
+            }
+
+            // TẠM DỪNG NHẠC KHI CHUYỂN TRANG (tùy chọn)
+            // Lưu lại trạng thái để có thể tiếp tục sau
+            window.addEventListener('beforeunload', function () {
+                if (bgm && !bgm.paused) {
+                    // Không cần làm gì, trang sẽ reload
+                }
+            });
+        })();
+        const atmosphereTexts = [
+            "Cơn hồng thủy không phải nước. Nó là thịt.",
+            "Nó ở trong ngươi.",
+            "Đừng để nó biến bạn thành chúng.",
+            "Mỗi phát bắn là một nhát cắt vào tâm trí.",
+            "Chiến đấu. Trước khi ngươi quên mất mình từng là con người.",
+            "Red Talon đang gọi...",
+            "Đôi tay ngươi là vũ khí. Cũng là cánh cổng.",
+            "Ký sinh trùng đang lan trong huyết mạch.",
+        ];
+        function updateAtmosphere() {
+            const el = document.getElementById('atmosphere-text');
+            if (el) {
+                el.style.opacity = '0';
+                setTimeout(() => {
+                    el.textContent = atmosphereTexts[Math.floor(Math.random() * atmosphereTexts.length)];
+                    el.style.opacity = '1';
+                }, 500);
+            }
+        }
+        updateAtmosphere();
+        setInterval(updateAtmosphere, 8000);
+    </script>
+</body>
+
+</html>

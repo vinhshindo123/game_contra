@@ -1,0 +1,182 @@
+/* ============================================================
+   CONTRA: HỒNG THỦY KÝ SINH - Horror Effects CSS
+   Glitch, jump-scare, screen effects
+   ============================================================ */
+
+/* ==================== GLITCH EFFECT ==================== */
+.glitch-active {
+    animation: glitch-skew 0.3s ease-in-out;
+}
+
+@keyframes glitch-skew {
+    0% { transform: translate(0); }
+    10% { transform: translate(-5px, 2px); }
+    20% { transform: translate(5px, -2px); }
+    30% { transform: translate(-3px, -1px); }
+    40% { transform: translate(3px, 1px); }
+    50% { transform: translate(0); }
+    60% { transform: translate(-8px, 0); }
+    70% { transform: translate(8px, 0); }
+    80% { transform: translate(0); }
+    100% { transform: translate(0); }
+}
+
+/* Chromatic aberration (via CSS filter) */
+.chromatic-aberration {
+    filter: url(#chromatic) brightness(1.2) contrast(1.1);
+}
+
+/* Scanlines */
+.scanlines {
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.1) 2px,
+        rgba(0, 0, 0, 0.1) 4px
+    );
+    pointer-events: none;
+}
+
+/* Color inversion flash */
+.color-invert {
+    animation: invert-flash 0.15s ease-in-out;
+}
+
+@keyframes invert-flash {
+    0% { filter: invert(1); }
+    100% { filter: invert(0); }
+}
+
+/* ==================== JUMP-SCARE ==================== */
+.jumpscare-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 999;
+    background-size: cover;
+    background-position: center;
+    pointer-events: none;
+}
+
+.jumpscare-flash {
+    animation: jumpscare-flash 0.5s ease-out forwards;
+}
+
+@keyframes jumpscare-flash {
+    0% { 
+        opacity: 0; 
+        transform: scale(1.5); 
+        background-color: #ffffff;
+    }
+    10% { 
+        opacity: 1; 
+        transform: scale(1); 
+        background-color: transparent;
+    }
+    100% { 
+        opacity: 0; 
+        transform: scale(1); 
+    }
+}
+
+/* ==================== SCREEN CRACK ==================== */
+.screen-crack {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url('../assets/ui/screen_crack.png');
+    background-size: cover;
+    background-position: center;
+    pointer-events: none;
+    z-index: 150;
+    opacity: 0.7;
+    animation: crack-appear 0.3s ease-out;
+}
+
+@keyframes crack-appear {
+    0% { opacity: 0; }
+    100% { opacity: 0.7; }
+}
+
+/* ==================== BLOOD DRIP ==================== */
+.blood-drip {
+    position: fixed;
+    top: -50px;
+    width: 3px;
+    height: 150px;
+    background: linear-gradient(180deg, transparent, #8B0000);
+    pointer-events: none;
+    z-index: 90;
+    animation: drip-fall 3s ease-in forwards;
+}
+
+@keyframes drip-fall {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(100vh); opacity: 0; }
+}
+
+/* ==================== PARASITE BUG OVERLAY ==================== */
+.parasite-bug {
+    position: fixed;
+    pointer-events: none;
+    z-index: 95;
+    opacity: 0.8;
+    animation: bug-crawl 2s ease-in-out infinite;
+}
+
+@keyframes bug-crawl {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(20px, -10px) rotate(5deg); }
+    50% { transform: translate(-10px, 15px) rotate(-3deg); }
+    75% { transform: translate(-15px, -5px) rotate(7deg); }
+}
+
+/* ==================== VIGNETTE PULSE (near death) ==================== */
+.vignette-pulse {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 80;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(139, 0, 0, 0.4) 100%);
+    animation: vignette-pulse 1s ease-in-out infinite;
+}
+
+@keyframes vignette-pulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.7; }
+}
+
+/* ==================== HEARTBEAT (Stage 5) ==================== */
+.heartbeat-pulse {
+    animation: heartbeat-zoom 0.5s ease-in-out;
+}
+
+@keyframes heartbeat-zoom {
+    0% { transform: scale(1); }
+    15% { transform: scale(1.02); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.015); }
+    60% { transform: scale(1); }
+    100% { transform: scale(1); }
+}
+
+/* ==================== DARKNESS EFFECT ==================== */
+.darkness-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    pointer-events: none;
+    z-index: 85;
+    transition: opacity 0.5s ease;
+}

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ game_title }} - Options</title>
+    <!-- Redirect to settings page -->
+    <meta http-equiv="refresh" content="0; url=/settings">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body class="menu-body">
+    <div style="text-align: center; padding-top: 200px; color: #cccccc; font-size: 14px;">
+        <p>Đang chuyển hướng đến trang Cài Đặt...</p>
+        <p style="font-size: 10px; color: #666; margin-top: 20px;">
+            Nếu không tự động chuyển, <a href="/settings" style="color: #ff4444;">bấm vào đây</a>
+        </p>
+    </div>
+</body>
+</html>

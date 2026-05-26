@@ -1,0 +1,25 @@
+# CONTRA: HỒNG THỦY KÝ SINH - Python Dependencies
+
+# Web Framework
+flask==3.0.0
+flask-cors==4.0.0
+flask-socketio==5.3.6
+
+# Gesture Detection
+mediapipe==0.10.9
+opencv-python==4.9.0.80
+numpy==1.26.4
+
+# Database (optional)
+# sqlalchemy==2.0.25
+# flask-sqlalchemy==3.1.1
+
+# Production Server
+# gunicorn==21.2.0
+# eventlet==0.35.2
+
+# Development
+python-dotenv==1.0.0
+
+# Logging
+# (using built-in logging module)

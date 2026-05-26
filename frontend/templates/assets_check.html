@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ game_title }} - Kiểm Tra Assets</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: #0a0000;
+            color: #cccccc;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+        }
+        
+        h1 {
+            color: #ff0000;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+            text-shadow: 0 0 20px rgba(255,0,0,0.5);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .summary {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .summary-card {
+            background: rgba(20,0,0,0.8);
+            border: 2px solid #440000;
+            padding: 20px 30px;
+            text-align: center;
+            min-width: 150px;
+        }
+        
+        .summary-card .number {
+            font-size: 48px;
+            font-weight: bold;
+        }
+        
+        .summary-card .found { color: #00ff00; }
+        .summary-card .missing { color: #ff0000; }
+        .summary-card .total { color: #ffcc00; }
+        
+        .summary-card .label {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        .section-title {
+            font-size: 20px;
+            color: #ff4444;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #440000;
+            text-shadow: 0 0 10px rgba(255,0,0,0.3);
+        }
+        
+        .asset-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .asset-card {
+            background: rgba(20,0,0,0.6);
+            border: 1px solid #330000;
+            padding: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .asset-card:hover {
+            border-color: #ff0000;
+            box-shadow: 0 0 15px rgba(255,0,0,0.2);
+            transform: scale(1.02);
+        }
+        
+        .asset-card.exists {
+            border-color: #003300;
+        }
+        
+        .asset-card.exists:hover {
+            border-color: #00ff00;
+            box-shadow: 0 0 15px rgba(0,255,0,0.2);
+        }
+        
+        .asset-card.missing {
+            border-color: #440000;
+            opacity: 0.5;
+        }
+        
+        .asset-preview {
+            width: 100%;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+            background: rgba(0,0,0,0.3);
+            border: 1px dashed #333;
+            overflow: hidden;
+        }
+        
+        .asset-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            image-rendering: pixelated;
+        }
+        
+        .asset-preview .placeholder {
+            color: #666;
+            font-size: 40px;
+        }
+        
+        .asset-name {
+            font-size: 11px;
+            color: #aaa;
+            margin-bottom: 5px;
+            word-break: break-all;
+        }
+        
+        .asset-status {
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        .asset-status.found { color: #00ff00; }
+        .asset-status.missing { color: #ff0000; }
+        
+        .asset-size {
+            font-size: 9px;
+            color: #666;
+            margin-top: 3px;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #ffcc00;
+            font-size: 18px;
+            padding: 50px;
+        }
+        
+        .error {
+            text-align: center;
+            color: #ff0000;
+            font-size: 18px;
+            padding: 50px;
+        }
+        
+        .refresh-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 25px;
+            background: #8B0000;
+            color: white;
+            border: 2px solid #ff4444;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            z-index: 999;
+        }
+        
+        .refresh-btn:hover {
+            background: #ff0000;
+            box-shadow: 0 0 20px rgba(255,0,0,0.5);
+        }
+        
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            padding: 10px 25px;
+            background: rgba(20,0,0,0.8);
+            color: #ccc;
+            border: 2px solid #440000;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            text-decoration: none;
+            cursor: pointer;
+            z-index: 999;
+        }
+        
+        .back-btn:hover {
+            border-color: #ff0000;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <a href="/menu" class="back-btn">← MENU</a>
+    <button class="refresh-btn" onclick="loadAssets()">🔄 LÀM MỚI</button>
+    
+    <h1>📦 KIỂM TRA ASSETS</h1>
+    <p class="subtitle">CONTRA: HỒNG THỦY KÝ SINH - Asset Verification</p>
+    
+    <div class="summary" id="summary"></div>
+    
+    <div id="content">
+        <p class="loading">🔄 Đang tải dữ liệu assets...</p>
+    </div>
+
+    <script>
+        async function loadAssets() {
+            const content = document.getElementById('content');
+            const summary = document.getElementById('summary');
+            
+            content.innerHTML = '<p class="loading">🔄 Đang tải dữ liệu assets...</p>';
+            summary.innerHTML = '';
+            
+            try {
+                const response = await fetch('/api/assets/check');
+                const result = await response.json();
+                
+                if (!result.success) {
+                    content.innerHTML = '<p class="error">❌ Lỗi: ' + (result.error || 'Unknown') + '</p>';
+                    return;
+                }
+                
+                const data = result.data;
+                
+                // Summary
+                const s = data.summary;
+                summary.innerHTML = `
+                    <div class="summary-card">
+                        <div class="number total">${s.total}</div>
+                        <div class="label">TỔNG SỐ</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="number found">${s.found}</div>
+                        <div class="label">ĐÃ TÌM THẤY</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="number missing">${s.missing}</div>
+                        <div class="label">THIẾU</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="number" style="color: ${s.percentage >= 80 ? '#0f0' : s.percentage >= 50 ? '#ff0' : '#f00'}">${s.percentage}%</div>
+                        <div class="label">HOÀN THÀNH</div>
+                    </div>
+                `;
+                
+                // Build content
+                let html = '';
+                
+                // Sprites section
+                html += buildSection('🎨 SPRITES (Nhân vật, Enemy, Boss, Item, Effect)', data.sprites);
+                
+                // Backgrounds section
+                html += buildSection('🖼 BACKGROUNDS (Nền)', data.backgrounds);
+                
+                // UI section
+                html += buildSection('🎯 UI (Giao diện)', data.ui);
+                
+                // Audio section
+                html += buildSection('🔊 AUDIO (Âm thanh)', data.audio);
+                
+                content.innerHTML = html;
+                
+            } catch (error) {
+                console.error('Error loading assets:', error);
+                content.innerHTML = '<p class="error">❌ Không thể tải dữ liệu. Server có đang chạy không?<br>Lỗi: ' + error.message + '</p>';
+            }
+        }
+        
+        function buildSection(title, assets) {
+            if (!assets || Object.keys(assets).length === 0) return '';
+            
+            let html = '<div class="section">';
+            html += '<h2 class="section-title">' + title + ' (' + Object.keys(assets).length + ')</h2>';
+            html += '<div class="asset-grid">';
+            
+            for (const [key, info] of Object.entries(assets)) {
+                const existsClass = info.exists ? 'exists' : 'missing';
+                const statusClass = info.exists ? 'found' : 'missing';
+                
+                // Xác định thư mục chứa ảnh dựa vào path
+                let previewHtml = '';
+                if (info.exists) {
+                    // Sử dụng static path từ Flask
+                    const staticPath = info.path.replace('frontend/', '');
+                    previewHtml = `<img src="/static/${staticPath}" onerror="this.parentElement.innerHTML='<span class=\\'placeholder\\'>🖼</span>'" alt="${key}">`;
+                } else {
+                    previewHtml = '<span class="placeholder">❌</span>';
+                }
+                
+                html += `
+                    <div class="asset-card ${existsClass}">
+                        <div class="asset-preview">${previewHtml}</div>
+                        <div class="asset-name">${key}</div>
+                        <div class="asset-status ${statusClass}">${info.exists ? '✅ TÌM THẤY' : '❌ THIẾU'}</div>
+                        ${info.exists ? `<div class="asset-size">${info.size_kb} KB</div>` : ''}
+                        <div class="asset-size" style="font-size:8px;color:#555;">${info.path}</div>
+                    </div>
+                `;
+            }
+            
+            html += '</div></div>';
+            return html;
+        }
+        
+        // Load on page ready
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAssets();
+        });
+    </script>
+</body>
+</html>

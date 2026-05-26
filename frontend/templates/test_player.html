@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEST PLAYER + ITEMS + EFFECTS + ENEMIES + BOSS - CONTRA</title>
+    <style>
+        /* SỬA LẠI TOÀN BỘ CSS */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: monospace;
+            overflow: hidden;
+        }
+
+        canvas {
+    border: 2px solid #444;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+        #info {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            color: #0f0;
+            font-size: 10px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 10px;
+            line-height: 1.5;
+            z-index: 10;
+            border: 1px solid #333;
+            max-width: 300px;
+        }
+
+        #controls {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            color: #888;
+            font-size: 9px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 8px 12px;
+            z-index: 10;
+            border: 1px solid #333;
+            max-width: 400px;
+            line-height: 1.5;
+        }
+
+        .hl {
+            color: #ff0;
+        }
+
+        .gr {
+            color: #0f0;
+        }
+
+        .rd {
+            color: #f44;
+        }
+
+        .bl {
+            color: #48f;
+        }
+
+        .or {
+            color: #f80;
+        }
+
+        .pu {
+            color: #c6f;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="gc" width="852" height="480"></canvas>
+    <div id="info">
+        <b>PLAYER</b><br>
+        Anim: <span id="a-name" class="hl">idle</span> | Frame: <span id="a-frame">0</span><br>
+        Weapon: <span id="a-wpn" class="hl">1-MACHINE GUN</span><br>
+        HP: <span id="a-hp" class="gr">100%</span> | Pos: (<span id="a-x">180</span>, <span id="a-y">168</span>)<br>
+        <br>
+        <b>ENTITIES</b><br>
+        Enemies: <span id="a-enemy-count" class="rd">0</span><br>
+        Boss: <span id="a-boss-state" class="or">NONE</span><br>
+        Items: <span id="a-item-count">0</span> | Bullets: <span id="a-bullet-count">0</span><br>
+    </div>
+    <div id="controls">
+        <b>🎮 ĐIỀU KHIỂN CƠ BẢN</b><br>
+        <span class="hl">▶ DI CHUYỂN:</span> A/D hoặc ←/→<br>
+        <span class="hl">🦘 NHẢY:</span> W/↑ hoặc Space<br>
+        <span class="hl">🔫 BẮN:</span> J hoặc Click chuột<br>
+        <span class="hl">⬆ BẮN CHÉO LÊN:</span> U<br>
+        <span class="hl">⬇ BẮN CHÉO XUỐNG:</span> N<br>
+        <br>
+        <b>⚔ VŨ KHÍ</b><br>
+        <span class="gr">1=Máy</span> | <span class="or">2=Spread</span> | <span class="bl">3=Laser</span> |
+        <span class="rd">4=Lửa</span> | <span class="pu">5=Bomb</span> | <span class="hl">Q=Đổi</span><br>
+        <br>
+        <b>📦 VẬT PHẨM</b><br>
+        🔫 M/S/L/F/X = Vũ khí | 🛡 B = Khiên | 💚 C = Hồi máu | ⚡ R = Bắn nhanh<br>
+        <span class="gr">P=Spawn ngẫu nhiên</span><br>
+        <br>
+        <b>👾 SPAWN ENEMY</b><br>
+        <span class="rd">6=Lính</span> | <span class="rd">7=Zombie</span> | <span class="rd">8=Nhện</span> |
+        <span class="rd">9=Whisperer</span> | <span class="rd">0=Ký sinh</span><br>
+        <br>
+        <b>💀 SPAWN BOSS</b><br>
+        <span class="or">B=Heli</span> | <span class="or">Shift+B=Tank</span> | <span class="or">Ctrl+B=Thịt</span><br>
+        <span class="or">Alt+B=Tay đập</span> | <span class="or">Cmd+B=Tim tổ</span><br>
+        <br>
+        <b>🩸 ĐẶC BIỆT</b><br>
+        <span class="pu">I=Nhiễm bệnh/Chữa</span> (tự động bắn loạn xạ)<br>
+        <span class="hl">💡 MẸO:</span> Nhặt item R để tăng tốc độ bắn!<br>
+        <b>🎁 SPAWN ITEM</b><br>
+        <span class="gr">V=Khiên</span> | <span class="gr">C=Hồi máu</span> | <span class="gr">R=Tăng sức
+            mạnh</span><br>
+        <span class="gr">Shift+V=Khiên+Power</span> | <span class="gr">Ctrl+V=3 item cùng lúc</span>
+    </div>
+
+    <script>
+        // ==================== CANVAS ====================
+        const canvas = document.getElementById('gc');
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+// ==================== RESPONSIVE SETUP ====================
+function setupResponsiveCanvas() {
+    const resize = () => {
+        // Giữ nguyên kích thước logic 852x480
+        // CSS sẽ tự động scale
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+    };
+    
+    window.addEventListener('resize', resize);
+    resize();
+}
+
+setupResponsiveCanvas();
+
+// Sửa lại mouse event để tính đúng tọa độ
+const originalMouseDown = canvas.addEventListener('mousedown', (e) => {
+    player.isShooting = true;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const canvasX = (e.clientX - rect.left) * scaleX;
+    const canvasY = (e.clientY - rect.top) * scaleY;
+    
+    if (canvasY < player.y + player.h / 2 - 20) player.shootRow = 1;
+    else if (canvasY > player.y + player.h / 2 + 20) player.shootRow = 2;
+    else player.shootRow = 0;
+    setAnim('shoot', 0, player.shootRow);
+    fireWeapon();
+});
+        // ==================== PLAYER ====================
+        const player = {
+            x: 180, y: 168, w: 32, h: 48,
+            vx: 0, vy: 0, onGround: true, facing: 1,
+            anim: 'idle', frame: 0, shootRow: 0,
+            frameTimer: 0, frameDuration: 0.15,
+            totalFrames: 4, totalRows: 1,
+            keys: {}, isShooting: false,
+            shootTimer: 0, shootDuration: 0.25,
+            isHurting: false, isDead: false, isInfected: false,
+            currentWeapon: 'M', weapons: ['M'], weaponIndex: 0,
+            shootCooldown: 0,
+            hp: 100, maxHp: 100,
+            invincibleTimer: 0,
+        };
+        const GROUND_Y = 200;
+        // Effect systems
+        const effects = [];        // { x, y, sprite, frame, totalFrames, life, scale }
+        const particles = [];      // { x, y, vx, vy, sprite, life, size }
+        const overlays = [];       // { sprite, intensity, timer }
+        const bossAttacks = [];    // { type, x, y, vx, vy, sprite, life, damage, size }
+        const projectileEffects = [];   // Đạn bắn ra (cần vẽ trước enemy)
+        const auraEffects = [];         // Hiệu ứng bao quanh player (khiên, rapid fire, hồi máu)
+        const groundEffects = [];       // Hiệu ứng dưới đất (vết nổ, acid pool)
+
+        // Item effects tracking
+        let shieldActive = false;
+        let shieldTimer = 0;
+        let shieldFrame = 0;  // 0: không có, 1: hình thành, 2: active, 3: sắp vỡ, 4: mất
+        let powerUpActive = false;
+        let powerUpTimer = 0;
+        let powerUpFrame = 0;  // 0: không có, 1: tăng sức mạnh vũ khí, 2: tăng toàn thân, 3: active
+        let infectionLevel = 0;
+
+        // THÊM BIẾN MỚI - Trạng thái chuyển tiếp khi nhặt item
+        let transitionState = null;     // 'shield', 'cure', 'powerup'
+        let transitionTimer = 0;
+        let transitionFrame = 0;
+        let transitionTotalFrames = 0;
+
+        // ==================== WEAPONS ====================
+        const WEAPONS = {
+            'M': {
+                name: 'Machine Gun', color: '#ff4444', fireRate: 0.12, damage: 10, icon: '🔫',
+                effectSprite: 'effect_machinegun_flash', totalFrames: 3, frameDuration: 0.1,
+                bulletSpeed: 8, bulletSize: 6
+            },
+            'S': {
+                name: 'Spread Shot', color: '#ff8800', fireRate: 0.30, damage: 8, icon: '🔫',
+                effectSprite: 'effect_spread_pattern', totalFrames: 3, frameDuration: 0.1,
+                bulletSpeed: 6, bulletSize: 4, bulletCount: 5, spread: 25
+            },
+            'L': {
+                name: 'Laser', color: '#4488ff', fireRate: 0.18, damage: 25, icon: '⚡',
+                effectSprite: 'effect_laser_beam', totalFrames: 3, frameDuration: 0.15,
+                laserLength: 300
+            },
+            'F': {
+                name: 'Flame Thrower', color: '#ff6600', fireRate: 0.15, damage: 18, icon: '🔥',
+                effectSprite: 'effect_flame_spiral', totalFrames: 4, frameDuration: 0.12,
+                bulletSpeed: 5, bulletSize: 10
+            },
+            'X': {
+                name: 'Bomb Launcher', color: '#ff0000', fireRate: 0.80, damage: 50, icon: '💣',
+                effectSprite: 'effect_bomb_explosion', totalFrames: 4, frameDuration: 0.2,
+                bulletSpeed: 3, bulletSize: 20
+            },
+        };
+
+        function fireWeapon() {
+            const wpn = WEAPONS[player.currentWeapon] || WEAPONS['M'];
+            let fireDelay = wpn.fireRate;
+            let damageMultiplier = 1;
+
+            // Tăng sát thương khi có power-up (frame 2 hoặc 3)
+            if (powerUpActive && (powerUpFrame === 2 || powerUpFrame === 3)) {
+                damageMultiplier = 2;
+            }
+            if (player.shootCooldown > 0) return;
+            player.shootCooldown = fireDelay;
+
+            const gunOffsetX = player.facing === 1 ? 26 : -26;
+            const gunOffsetY = player.shootRow === 1 ? 14 : player.shootRow === 2 ? 34 : 24;
+            const gunX = player.x + gunOffsetX;
+            const gunY = player.y + gunOffsetY;
+
+            let aimX = player.facing, aimY = 0;
+            if (player.shootRow === 1) aimY = -0.5;
+            else if (player.shootRow === 2) aimY = 0.5;
+            const len = Math.sqrt(aimX * aimX + aimY * aimY);
+            if (len > 0) { aimX /= len; aimY /= len; }
+            else { aimX = player.facing; aimY = 0; }
+
+            // 1. MACHINE GUN
+            if (player.currentWeapon === 'M') {
+                projectileEffects.push({
+                    type: 'bullet',
+                    x: gunX, y: gunY,
+                    vx: aimX * 8, vy: aimY * 8,
+                    sprite: 'effect_machinegun_flash',
+                    damage: 10 * damageMultiplier,
+                    life: 2.5,
+                    size: 12,  // Tăng size
+                    totalFrames: 3,
+                    frame: 0,
+                    frameTimer: 0,
+                    frameDuration: 0.08,
+                    owner: 'player',
+                    hit: false,
+                    hitTimer: 0
+                });
+            }
+            // 2. SPREAD SHOT
+            else if (player.currentWeapon === 'S') {
+                for (let i = -2; i <= 2; i++) {
+                    const angle = i * 0.15;
+                    const vx = aimX * Math.cos(angle) - aimY * Math.sin(angle);
+                    const vy = aimX * Math.sin(angle) + aimY * Math.cos(angle);
+                    projectileEffects.push({
+                        type: 'spread',
+                        x: gunX + i * 8, y: gunY,
+                        vx: vx * 7, vy: vy * 7,
+                        sprite: 'effect_spread_pattern',
+                        damage: 8 * damageMultiplier,
+                        life: 2.5,
+                        size: 12,
+                        totalFrames: 3,
+                        frame: 0,
+                        frameTimer: 0,
+                        frameDuration: 0.08,
+                        owner: 'player',
+                        hit: false,
+                        hitTimer: 0
+                    });
+                }
+            }
+            // 3. LASER
+            else if (player.currentWeapon === 'L') {
+                const laserLength = 350;
+                const endX = gunX + aimX * laserLength;
+                const endY = gunY + aimY * laserLength;
+                projectileEffects.push({
+                    type: 'laser',
+                    x: gunX, y: gunY,
+                    endX: endX, endY: endY,
+                    sprite: 'effect_laser_beam',
+                    damage: 25 * damageMultiplier,
+                    life: 0.6,
+                    size: 8,
+                    totalFrames: 3,
+                    frame: 0,
+                    frameTimer: 0,
+                    frameDuration: 0.12,
+                    owner: 'player',
+                    isLaser: true,
+                    hitEnemies: new Set()
+                });
+            }
+            // 4. FLAME
+            else if (player.currentWeapon === 'F') {
+                for (let i = 0; i < 4; i++) {
+                    projectileEffects.push({
+                        type: 'flame',
+                        x: gunX, y: gunY,
+                        vx: aimX * 5 + (Math.random() - 0.5) * 3,
+                        vy: aimY * 5 + (Math.random() - 0.5) * 2,
+                        sprite: 'effect_flame_spiral',
+                        damage: 18 * damageMultiplier,
+                        life: 1.8,
+                        size: 14,
+                        totalFrames: 4,
+                        frame: 0,
+                        frameTimer: 0,
+                        frameDuration: 0.08,
+                        owner: 'player',
+                        hit: false,
+                        hitTimer: 0
+                    });
+                }
+            }
+            // 5. BOMB - ĐẶC BIỆT: RƠI TỪ TRÊN XUỐNG
+            else if (player.currentWeapon === 'X') {
+                // Bomb rơi từ trên cao xuống vị trí đang nhắm
+                const targetX = gunX + aimX * 80;
+                const targetY = GROUND_Y - 20;
+                projectileEffects.push({
+                    type: 'bomb',
+                    x: targetX, y: 30,  // Bắt đầu từ trên cao
+                    targetX: targetX, targetY: targetY,
+                    vx: 0, vy: 3,
+                    sprite: 'effect_bomb_explosion',
+                    damage: 60 * damageMultiplier,
+                    life: 1.5,
+                    size: 16,
+                    totalFrames: 4,
+                    frame: 0,
+                    frameTimer: 0,
+                    frameDuration: 0.12,
+                    owner: 'player',
+                    hit: false,
+                    exploded: false,
+                    isFalling: true
+                });
+            }
+        }
+
+        function pointToLineDistance(point, lineStart, lineEnd) {
+            const A = point.x - lineStart.x;
+            const B = point.y - lineStart.y;
+            const C = lineEnd.x - lineStart.x;
+            const D = lineEnd.y - lineStart.y;
+
+            const dot = A * C + B * D;
+            const len2 = C * C + D * D;
+            let param = -1;
+            if (len2 !== 0) param = dot / len2;
+
+            let xx, yy;
+            if (param < 0) { xx = lineStart.x; yy = lineStart.y; }
+            else if (param > 1) { xx = lineEnd.x; yy = lineEnd.y; }
+            else { xx = lineStart.x + param * C; yy = lineStart.y + param * D; }
+
+            const dx = point.x - xx;
+            const dy = point.y - yy;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        // ==================== ITEMS ====================
+        const items = [];
+        const ITEM_TYPES = ['M', 'S', 'L', 'F', 'X', 'B', 'C', 'R'];
+        const ITEM_NAMES = { M: 'Machine Gun', S: 'Spread Shot', L: 'Laser', F: 'Flame Thrower', X: 'Bomb Launcher', B: 'Barrier', C: 'Cure', R: 'Rapid Fire' };
+        const ITEM_COLORS = { M: '#f44', S: '#f80', L: '#48f', F: '#f60', X: '#f00', B: '#88f', C: '#0f8', R: '#ff0' };
+        let pickedItems = [];
+
+        function spawnItem(x, y, type) {
+            const symbol = type || ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)];
+            items.push({
+                x, y, w: 24, h: 24, symbol, name: ITEM_NAMES[symbol] || '?',
+                bobTimer: Math.random() * Math.PI * 2, bobAmp: symbol === 'C' ? 8 : 5, bobSpd: 3.0, life: 15.0,
+                glowPulse: 0, glowTimer: Math.random() * Math.PI * 2, collected: false,
+            });
+        }
+
+        function collectItem(index) {
+            const item = items[index];
+            item.collected = true;
+            pickedItems.push(item.symbol);
+            if (pickedItems.length > 10) pickedItems.shift();
+
+            if (['M', 'S', 'L', 'F', 'X'].includes(item.symbol)) {
+                if (!player.weapons.includes(item.symbol)) {
+                    if (player.weapons.length >= 2) player.weapons[player.weaponIndex] = item.symbol;
+                    else { player.weapons.push(item.symbol); player.weaponIndex = player.weapons.length - 1; }
+                } else player.weaponIndex = player.weapons.indexOf(item.symbol);
+                player.currentWeapon = player.weapons[player.weaponIndex];
+                updateWeaponDisplay();
+            } else if (item.symbol === 'B') {
+                transitionState = 'shield';
+                transitionTimer = 0.4;
+                transitionFrame = 0;
+                transitionTotalFrames = 4;
+                shieldActive = false;  // CHỜ transition xong mới active
+
+                setTimeout(() => {
+                    shieldActive = true;
+                    shieldTimer = 10.0;
+                    shieldFrame = 2;
+                    setAnim(player.anim, player.frame, player.shootRow);
+                    transitionState = null;
+                }, 400);
+                setAnim(player.anim, player.frame, player.shootRow);
+            } else if (item.symbol === 'C') {
+                player.isInfected = false;
+                player.hp = Math.min(player.maxHp, player.hp + 30);
+
+                transitionState = 'cure';
+                transitionTimer = 0.5;
+                transitionFrame = 0;
+                transitionTotalFrames = 2;
+                setTimeout(() => {
+                    transitionState = null;
+                    setAnim('idle', 0, 0);
+                }, 500);
+                setAnim(player.isInfected ? 'idle_infected' : 'idle', 0, 0);
+
+            } else if (item.symbol === 'R') {
+                transitionState = 'powerup';
+                transitionTimer = 0.5;
+                transitionFrame = 0;
+                transitionTotalFrames = 4;
+
+                setTimeout(() => {
+                    powerUpActive = true;
+                    powerUpTimer = 10.0;
+                    powerUpFrame = 2;
+                    setAnim(player.anim, player.frame, player.shootRow);
+                    transitionState = null;
+                }, 500);
+                setAnim(player.anim, player.frame, player.shootRow);
+
+            }
+            items.splice(index, 1);
+        }
+
+        function updateWeaponDisplay() {
+            const wpn = WEAPONS[player.currentWeapon];
+            document.getElementById('a-wpn').textContent = player.currentWeapon + '-' + (wpn ? wpn.name : '???');
+            document.getElementById('a-wpn').style.color = wpn ? wpn.color : '#fff';
+        }
+
+        // ==================== ENEMIES ====================
+        const enemies = [];
+        const ENEMY_TYPES = {
+            // Enemy thường: 3 frame ngang (idle/attack/death), 1 hàng
+            soldier: { name: 'Soldier', hp: 30, w: 28, h: 32, speed: 1.0, damage: 15, score: 100, sprite: 'enemy_soldier', totalFrames: 3, totalRows: 1 },
+            zombie: { name: 'Zombie', hp: 20, w: 28, h: 32, speed: 0.6, damage: 10, score: 50, sprite: 'enemy_zombie', totalFrames: 3, totalRows: 1 },
+            spider: { name: 'Spider Bot', hp: 40, w: 24, h: 24, speed: 1.8, damage: 20, score: 200, sprite: 'enemy_spider', totalFrames: 3, totalRows: 1 },
+            whisperer: { name: 'Whisperer', hp: 60, w: 36, h: 40, speed: 0.4, damage: 0, score: 300, sprite: 'enemy_whisperer', totalFrames: 3, totalRows: 1 },
+            // Parasite Bug: 1 frame ngang, 2 hàng dọc (2 trạng thái)
+            parasite: { name: 'Parasite Bug', hp: 10, w: 16, h: 16, speed: 3.0, damage: 5, score: 25, sprite: 'enemy_parasite_bug', totalFrames: 1, totalRows: 2 },
+        };
+
+        function spawnEnemy(type, x, y) {
+            const cfg = ENEMY_TYPES[type] || ENEMY_TYPES['soldier'];
+            enemies.push({
+                x: x || player.x + 150 + Math.random() * 100,
+                y: y || GROUND_Y - cfg.h,
+                w: cfg.w, h: cfg.h,
+                type: type, name: cfg.name,
+                hp: cfg.hp, maxHp: cfg.hp,
+                speed: cfg.speed, damage: cfg.damage,
+                score: cfg.score,
+                sprite: cfg.sprite,
+                totalFrames: cfg.totalFrames,   // ← THÊM
+                totalRows: cfg.totalRows,       // ← THÊM
+                animFrame: 0,                    // Frame ngang (0=idle, 1=attack, 2=death với enemy 3 frame)
+                animRow: 0,                      // ← THÊM: Hàng dọc (0=idle, 1=attack với parasite 2 hàng)
+                animTimer: 0,
+                vx: 0, vy: 0, onGround: true, facingRight: false,
+                alive: true,
+                isAttacking: false,              // ← THÊM
+                deathTimer: 0,                   // ← THÊM
+                attackTimer: 0, attackCooldown: type === 'spider' ? 1.5 : (type === 'parasite' ? 1.0 : 2.0),
+                hurtTimer: 0,
+            });
+        }
+
+        // ==================== BOSS ====================
+        let boss = null;
+        const BOSS_TYPES = {
+            boss1: { name: 'Trực Thăng Nhiễm Nấm', hp: 200, w: 200, h: 80, sprite: 'boss1', totalFrames: 3 },
+            boss2: { name: 'Xe Tăng Nhện', hp: 300, w: 220, h: 100, sprite: 'boss2', totalFrames: 3 },
+            boss3: { name: 'Khối Thịt Ký Sinh', hp: 400, w: 220, h: 100, sprite: 'boss3', totalFrames: 3 },
+            boss4: { name: 'Tay Đập Đôi', hp: 500, w: 240, h: 110, sprite: 'boss4', totalFrames: 3 },
+            boss5: { name: 'Tim Tổ Ong', hp: 600, w: 240, h: 120, sprite: 'boss5', totalFrames: 3 },
+        };
+
+        function spawnBoss(bossType) {
+            if (boss && boss.alive) return;
+            const cfg = BOSS_TYPES[bossType] || BOSS_TYPES['boss1'];
+            const isFlying = (bossType === 'boss1'); // Boss1 bay, còn lại ở đất
+            boss = {
+                x: 150, y: isFlying ? 20 : GROUND_Y - cfg.h,
+                w: cfg.w, h: cfg.h,
+                name: cfg.name, hp: cfg.hp, maxHp: cfg.hp,
+                sprite: cfg.sprite,
+                totalFrames: cfg.totalFrames,
+                animFrame: 0,
+                animTimer: 0,
+                frameDuration: 0.15,
+                alive: true, active: true,
+                isAttacking: false,
+                isDead: false,
+                deathTimer: 0,
+                deathFallTimer: 0,  // Timer rơi khi chết
+                attackTimer: 0,
+                attackCooldown: 1.8,
+                moveDir: 1,
+                moveSpeed: isFlying ? 1.5 : 0.8,
+                isFlying: isFlying,
+                weakPointActive: false,
+                weakPointTimer: 0,
+                weakPointX: 0, weakPointY: 0, weakPointW: 50, weakPointH: 50,
+                currentAttack: null,
+                attackPhase: 0,
+                hurtFlash: 0
+            };
+        }
+
+        // ==================== IMAGES ====================
+        const imgs = {};
+        const imgList = {
+            idle: '/static/assets/sprites/player/player_idle.png',
+            run: '/static/assets/sprites/player/player_run.png',
+            jump: '/static/assets/sprites/player/player_jump.png',
+            shoot: '/static/assets/sprites/player/player_shoot_straight.png',      // ← bắn thẳng
+            shoot_up: '/static/assets/sprites/player/player_shoot_up.png',         // ← bắn chéo lên
+            shoot_down: '/static/assets/sprites/player/player_shoot_down.png',     // ← bắn chéo xuống
+            hurt: '/static/assets/sprites/player/player_hurt.png',
+            death: '/static/assets/sprites/player/player_death.png',
+            infected: '/static/assets/sprites/player/player_infected.png',
+            run_infected: '/static/assets/sprites/player/player_run_infected.png',
+            idle_infected: '/static/assets/sprites/player/player_idle_infected.png',
+            item_m: '/static/assets/sprites/items/item_m.png', item_s: '/static/assets/sprites/items/item_s.png',
+            item_l: '/static/assets/sprites/items/item_l.png', item_f: '/static/assets/sprites/items/item_f.png',
+            item_x: '/static/assets/sprites/items/item_x.png', item_b: '/static/assets/sprites/items/item_b.png',
+            item_c: '/static/assets/sprites/items/item_c.png', item_r: '/static/assets/sprites/items/item_r.png',
+            enemy_soldier: '/static/assets/sprites/enemies/soldier.png',
+            enemy_zombie: '/static/assets/sprites/enemies/zombie.png',
+            enemy_spider: '/static/assets/sprites/enemies/spider_bot.png',
+            enemy_whisperer: '/static/assets/sprites/enemies/whisperer.png',
+            enemy_parasite_bug: '/static/assets/sprites/enemies/parasite_bug.png',
+            boss1: '/static/assets/sprites/bosses/boss1_heli.png',
+            boss2: '/static/assets/sprites/bosses/boss2_spider_tank.png',
+            boss3: '/static/assets/sprites/bosses/boss3_flesh_mass.png',
+            boss4: '/static/assets/sprites/bosses/boss4_twin_crushers.png',
+            boss5: '/static/assets/sprites/bosses/boss5_hive_heart.png',
+            // Boss attack effects
+            boss1_spore_shot: '/static/assets/sprites/bosses/boss1_spore_shot.png',
+            boss1_tentacle_sweep: '/static/assets/sprites/bosses/boss1_tentacle_sweep.png',
+            boss1_corpse_chunk: '/static/assets/sprites/bosses/boss1_corpse_chunk.png',
+            boss2_eye_beam: '/static/assets/sprites/bosses/boss2_eye_beam.png',
+            boss2_parasite_egg: '/static/assets/sprites/bosses/boss2_parasite_egg.png',
+            boss2_shockwave: '/static/assets/sprites/bosses/boss2_shockwave.png',
+            boss3_acid_blob: '/static/assets/sprites/bosses/boss3_acid_blob.png',
+            boss3_screen_bugs: '/static/assets/sprites/bosses/boss3_screen_bugs.png',
+            boss3_toxic_pool: '/static/assets/sprites/bosses/boss3_toxic_pool.png',
+            boss4_bone_projectile: '/static/assets/sprites/bosses/boss4_bone_projectile.png',
+            boss4_blood_spray: '/static/assets/sprites/bosses/boss4_blood_spray.png',
+            boss4_crush_zone: '/static/assets/sprites/bosses/boss4_crush_zone.png',
+            boss5_blood_pulse: '/static/assets/sprites/bosses/boss5_blood_pulse.png',
+            boss5_mirror_clone: '/static/assets/sprites/bosses/boss5_mirror_clone.png',
+            boss5_giant_eye: '/static/assets/sprites/bosses/boss5_giant_eye.png',
+            boss5_parasite_fetus: '/static/assets/sprites/bosses/boss5_parasite_fetus.png',
+
+            // Item effects
+            effect_machinegun_flash: '/static/assets/sprites/effects/effect_machinegun_flash.png',
+            effect_spread_pattern: '/static/assets/sprites/effects/effect_spread_pattern.png',
+            effect_laser_beam: '/static/assets/sprites/effects/effect_laser_beam.png',
+            effect_flame_spiral: '/static/assets/sprites/effects/effect_flame_spiral.png',
+            effect_bomb_explosion: '/static/assets/sprites/effects/effect_bomb_explosion.png',
+            effect_rapidfire_boost: '/static/assets/sprites/effects/effect_rapidfire_boost.png',
+            effect_cure_heal: '/static/assets/sprites/effects/effect_cure_heal.png',
+            effect_barrier_shield: '/static/assets/sprites/effects/effect_barrier_shield.png',
+
+            // UI components
+            health_bar: '/static/assets/ui/health_bar.png',
+            health_bar_bg: '/static/assets/ui/health_bar_bg.png',
+            infection_bar: '/static/assets/ui/infection_bar.png',
+            infection_bar_bg: '/static/assets/ui/infection_bar_bg.png',
+            boss_health_bar: '/static/assets/ui/boss_health_bar.png',
+            boss_health_bar_bg: '/static/assets/ui/boss_health_bar_bg.png',
+            weapon_frame: '/static/assets/ui/weapon_frame.png',
+            blood_particle: '/static/assets/sprites/effects/blood_particle.png',
+            glitch_scanline: '/static/assets/sprites/effects/glitch_scanline.png',
+            explosion: '/static/assets/sprites/effects/explosion.png',
+
+            // Shield sprites
+            shield_idle: '/static/assets/sprites/player/shield_idle.png',
+            shield_run: '/static/assets/sprites/player/shield_run.png',
+            shield_jump: '/static/assets/sprites/player/shield_jump.png',
+            shield_shoot_straight: '/static/assets/sprites/player/shield_shoot_straight.png',
+            shield_shoot_up: '/static/assets/sprites/player/shield_shoot_upward.png',
+            shield_shoot_down: '/static/assets/sprites/player/shield_shoot_downward.png',
+
+            // PowerUp sprites
+            powerup_idle: '/static/assets/sprites/player/powerup_idle.png',
+            powerup_run: '/static/assets/sprites/player/powerup_run.png',
+            powerup_jump: '/static/assets/sprites/player/powerup_jump.png',
+            powerup_shoot_straight: '/static/assets/sprites/player/powerup_shoot_straight.png',
+            powerup_shoot_up: '/static/assets/sprites/player/powerup_shoot_upward.png',
+            powerup_shoot_down: '/static/assets/sprites/player/powerup_shoot_downward.png',
+
+            // Both sprites
+            both_idle: '/static/assets/sprites/player/both_idle.png',
+            both_run: '/static/assets/sprites/player/both_run.png',
+            both_jump: '/static/assets/sprites/player/both_jump.png',
+            both_shoot_straight: '/static/assets/sprites/player/both_shoot_straight.png',
+            both_shoot_up: '/static/assets/sprites/player/both_shoot_upward.png',
+            both_shoot_down: '/static/assets/sprites/player/both_shoot_downward.png',
+        };
+        const animConfig = {
+            // Normal
+            idle: { frames: 4, rows: 1, speed: 0.15, loop: true },
+            run: { frames: 6, rows: 1, speed: 0.06, loop: true },
+            jump: { frames: 2, rows: 1, speed: 0.12, loop: false },
+            shoot: { frames: 4, rows: 1, speed: 0.06, loop: false },
+            hurt: { frames: 2, rows: 1, speed: 0.10, loop: false },
+            death: { frames: 6, rows: 1, speed: 0.12, loop: false },
+            infected: { frames: 4, rows: 1, speed: 0.15, loop: true },
+            idle_infected: { frames: 4, rows: 1, speed: 0.15, loop: true },
+            run_infected: { frames: 6, rows: 1, speed: 0.10, loop: true },
+            shoot_up: { frames: 4, rows: 1, speed: 0.06, loop: false },
+            shoot_down: { frames: 4, rows: 1, speed: 0.06, loop: false },
+
+            // Shield sprites (2 frames mỗi loại)
+            shield_idle: { frames: 2, rows: 1, speed: 0.15, loop: true },
+            shield_run: { frames: 2, rows: 1, speed: 0.08, loop: true },
+            shield_jump: { frames: 1, rows: 1, speed: 0.12, loop: false },
+            shield_shoot_straight: { frames: 2, rows: 1, speed: 0.08, loop: false },
+            shield_shoot_up: { frames: 2, rows: 1, speed: 0.08, loop: false },
+            shield_shoot_down: { frames: 2, rows: 1, speed: 0.08, loop: false },
+
+            // PowerUp sprites (2 frames mỗi loại)
+            powerup_idle: { frames: 2, rows: 1, speed: 0.15, loop: true },
+            powerup_run: { frames: 2, rows: 1, speed: 0.08, loop: true },
+            powerup_jump: { frames: 1, rows: 1, speed: 0.12, loop: false },
+            powerup_shoot_straight: { frames: 2, rows: 1, speed: 0.08, loop: false },
+            powerup_shoot_up: { frames: 2, rows: 1, speed: 0.08, loop: false },
+            powerup_shoot_down: { frames: 2, rows: 1, speed: 0.08, loop: false },
+
+            // Both sprites (2 frames mỗi loại)
+            both_idle: { frames: 2, rows: 1, speed: 0.15, loop: true },
+            both_run: { frames: 2, rows: 1, speed: 0.08, loop: true },
+            both_jump: { frames: 1, rows: 1, speed: 0.12, loop: false },
+            both_shoot_straight: { frames: 2, rows: 1, speed: 0.08, loop: false },
+            both_shoot_up: { frames: 2, rows: 1, speed: 0.08, loop: false },
+            both_shoot_down: { frames: 2, rows: 1, speed: 0.08, loop: false },
+        };
+        let imgsLoaded = 0;
+        const imgsTotal = Object.keys(imgList).length;
+        for (const [key, url] of Object.entries(imgList)) {
+            const img = new Image();
+            img.onload = () => imgsLoaded++;
+            img.onerror = () => imgsLoaded++;
+            img.src = url;
+            imgs[key] = img;
+        }
+
+        // ==================== INPUT ====================
+        document.addEventListener('keydown', e => {
+            const key = e.key.toLowerCase();
+            player.keys[key] = true;
+            e.preventDefault();
+
+            if (key === '1') switchWeapon('M'); if (key === '2') switchWeapon('S');
+            if (key === '3') switchWeapon('L'); if (key === '4') switchWeapon('F'); if (key === '5') switchWeapon('X');
+
+            if (key === 'u') {
+                player.shootRow = 1;
+                player.isShooting = true;
+                player.anim = 'shoot';  // sẽ dùng sprite key 'shoot_up' khi render
+                setAnim('shoot', 0, 1);
+                fireWeapon();
+            }
+            if (key === 'n') {
+                player.shootRow = 2;
+                player.isShooting = true;
+                player.anim = 'shoot';  // sẽ dùng sprite key 'shoot_down' khi render
+                setAnim('shoot', 0, 2);
+                fireWeapon();
+            }
+            if (key === 'p') spawnItem(player.x + 50, GROUND_Y - 60);
+            if (key === 'q') { if (player.weapons.length > 1) { player.weaponIndex = (player.weaponIndex + 1) % player.weapons.length; player.currentWeapon = player.weapons[player.weaponIndex]; updateWeaponDisplay(); } }
+            if (key === 'h') { player.keys['h'] = false; setAnim('hurt', 0, 0); }
+            if (key === 'k') { player.keys['k'] = false; setAnim('death', 0, 0); }
+            if (key === 'i') {
+                player.keys['i'] = false;
+                if (player.isInfected) {
+                    // Đã infected → chữa
+                    player.isInfected = false;
+                    setAnim('idle', 0, 0);
+                } else {
+                    // Chưa infected → nhiễm
+                    player.isInfected = true;
+                    setAnim('infected', 0, 0);
+                }
+            }
+
+            // Spawn enemies
+            if (key === '6') spawnEnemy('soldier');
+            if (key === '7') spawnEnemy('zombie');
+            if (key === '8') spawnEnemy('spider');
+            if (key === '9') spawnEnemy('whisperer');
+            if (key === '0') spawnEnemy('parasite');
+            if (key === 'p') spawnItem(player.x + 50, GROUND_Y - 60, null);
+            // Spawn boss
+            if (key === 'b') {
+                if (e.ctrlKey) spawnBoss('boss3');
+                else if (e.altKey) spawnBoss('boss4');
+                else if (e.metaKey) spawnBoss('boss5');
+                else if (e.shiftKey) spawnBoss('boss2');
+                else spawnBoss('boss1');
+            }
+            // Spawn item bằng phím
+            if (key === 'v' && !e.shiftKey && !e.ctrlKey) {
+                spawnItem(player.x + 50, GROUND_Y - 60, 'B');
+            }
+            if (key === 'c') {
+                spawnItem(player.x + 50, GROUND_Y - 60, 'C');
+            }
+            if (key === 'r') {
+                spawnItem(player.x + 50, GROUND_Y - 60, 'R');
+            }
+            if (key === 'v' && e.shiftKey) {
+                spawnItem(player.x + 50, GROUND_Y - 60, 'B');
+                spawnItem(player.x + 100, GROUND_Y - 60, 'R');
+            }
+            if (key === 'v' && e.ctrlKey) {
+                spawnItem(player.x + 50, GROUND_Y - 60, 'B');
+                spawnItem(player.x + 100, GROUND_Y - 60, 'R');
+                spawnItem(player.x + 150, GROUND_Y - 60, 'C');
+            }
+        });
+
+        document.addEventListener('keyup', e => { player.keys[e.key.toLowerCase()] = false; e.preventDefault(); });
+
+        canvas.addEventListener('mousedown', (e) => {
+            player.isShooting = true;
+            const rect = canvas.getBoundingClientRect();
+            const cy = (e.clientY - rect.top) * (240 / rect.height);
+            if (cy < player.y + player.h / 2 - 20) player.shootRow = 1;
+            else if (cy > player.y + player.h / 2 + 20) player.shootRow = 2;
+            else player.shootRow = 0;
+            setAnim('shoot', 0, player.shootRow);
+            fireWeapon();
+        });
+        canvas.addEventListener('mouseup', () => { player.isShooting = false; });
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+        function switchWeapon(symbol) {
+            if (player.isInfected) return;
+            if (!player.weapons.includes(symbol)) { player.weapons.push(symbol); if (player.weapons.length > 2) player.weapons.shift(); }
+            player.weaponIndex = player.weapons.indexOf(symbol);
+            player.currentWeapon = symbol;
+            updateWeaponDisplay();
+        }
+
+        function setAnim(name, sf, sr) {
+            if (player.isInfected && name !== 'death' && name !== 'idle_infected' && name !== 'infected' && name !== 'run_infected') return;
+            if (player.isDead && name !== 'idle' && name !== 'idle_infected') return;
+
+            // Xác định sprite key đầy đủ dựa trên trạng thái hiện tại
+            let fullSpriteKey = name;
+
+            // Xử lý infected
+            if (player.isInfected && name !== 'death' && name !== 'idle_infected' && name !== 'infected' && name !== 'run_infected') {
+                if (name === 'run') fullSpriteKey = 'run_infected';
+                else if (name === 'idle') fullSpriteKey = 'idle_infected';
+            }
+            // Xử lý shield và powerup
+            else if (shieldActive && powerUpActive) {
+                if (name === 'shoot') {
+                    if (sr === 1) fullSpriteKey = 'both_shoot_up';
+                    else if (sr === 2) fullSpriteKey = 'both_shoot_down';
+                    else fullSpriteKey = 'both_shoot_straight';
+                } else {
+                    fullSpriteKey = 'both_' + name;
+                }
+            }
+            else if (shieldActive) {
+                if (name === 'shoot') {
+                    if (sr === 1) fullSpriteKey = 'shield_shoot_up';
+                    else if (sr === 2) fullSpriteKey = 'shield_shoot_down';
+                    else fullSpriteKey = 'shield_shoot_straight';
+                } else {
+                    fullSpriteKey = 'shield_' + name;
+                }
+            }
+            else if (powerUpActive) {
+                if (name === 'shoot') {
+                    if (sr === 1) fullSpriteKey = 'powerup_shoot_up';
+                    else if (sr === 2) fullSpriteKey = 'powerup_shoot_down';
+                    else fullSpriteKey = 'powerup_shoot_straight';
+                } else {
+                    fullSpriteKey = 'powerup_' + name;
+                }
+            }
+            else if (name === 'shoot') {
+                if (sr === 1) fullSpriteKey = 'shoot_up';
+                else if (sr === 2) fullSpriteKey = 'shoot_down';
+            }
+
+            // Lấy config từ fullSpriteKey
+            let cfg = animConfig[fullSpriteKey];
+            if (!cfg) {
+                cfg = animConfig[name] || { frames: 4, rows: 1, speed: 0.15, loop: true };
+            }
+
+            player.anim = name;  // Giữ nguyên tên animation gốc
+            player.frame = sf !== undefined ? sf : 0;
+            player.shootRow = sr !== undefined ? sr : 0;
+            player.frameTimer = 0;
+            player.totalFrames = cfg.frames;
+            player.totalRows = cfg.rows;
+            player.frameDuration = cfg.speed;
+
+            if (name === 'shoot') {
+                player.shootTimer = player.shootDuration;
+            }
+            if (name === 'death') {
+                player.isDead = true;
+                player.vy = -4;
+                player.onGround = false;
+            }
+            if (name === 'hurt' && !player.isInfected) {
+                player.isHurting = true;
+                setTimeout(() => {
+                    if (player.anim === 'hurt') {
+                        setAnim(player.isInfected ? 'idle_infected' : 'idle', 0, 0);
+                    }
+                }, 400);
+            }
+            if (name === 'infected') {
+                player.isInfected = true;
+                setTimeout(() => {
+                    if (player.isInfected && player.anim === 'infected') {
+                        setAnim('idle_infected', 0, 0);
+                    }
+                }, cfg.frames * cfg.speed * 1000);
+            }
+            if (name === 'idle_infected') {
+                player.isInfected = true;
+            }
+            if (name !== 'death' && name !== 'hurt' && name !== 'infected' && name !== 'idle_infected') {
+                player.isDead = false;
+                player.isHurting = false;
+            }
+        }
+
+        // ==================== UPDATE ====================
+        function update(dt) {
+            updateEffects(dt);
+            // --- ITEMS ---
+            for (const item of items) { item.bobTimer += dt * item.bobSpd; item.glowTimer += dt * 3; item.glowPulse = (Math.sin(item.glowTimer) + 1) / 2; item.life -= dt; }
+            for (let i = items.length - 1; i >= 0; i--) { if (items[i].life <= 0 && !items[i].collected) items.splice(i, 1); }
+
+            // --- PLAYER SHOOT ---
+            player.shootCooldown -= dt;
+            if (player.isInfected) {
+                if (player.shootCooldown <= 0 && !player.isDead) {
+                    player.shootCooldown = 0.5;
+                    player.shootRow = Math.floor(Math.random() * 3);
+                    setAnim('shoot', 0, 0);
+                    fireWeapon();
+                }
+            } else {
+                if ((player.keys['j'] || player.isShooting) && player.shootCooldown <= 0 && !player.isDead) {
+                    setAnim('shoot', 0, 0);
+                    fireWeapon();
+                }
+            }
+
+            if (transitionState) {
+                transitionTimer -= dt;
+                if (transitionTimer <= 0) {
+                    transitionState = null;
+                } else {
+                    // Tính frame dựa trên timer
+                    const totalTime = (transitionState === 'shield' ? 0.4 : (transitionState === 'cure' ? 0.5 : 0.5));
+                    const progress = 1 - (transitionTimer / totalTime);
+                    transitionFrame = Math.floor(progress * transitionTotalFrames);
+                    if (transitionFrame >= transitionTotalFrames) transitionFrame = transitionTotalFrames - 1;
+                }
+            }
+
+            // --- ITEM COLLISION ---
+            const ppx = player.x + player.w / 2, ppy = player.y + player.h / 2;
+            for (let i = items.length - 1; i >= 0; i--) {
+                if (items[i].collected) continue;
+                const ix = items[i].x, iy = items[i].y + Math.sin(items[i].bobTimer) * items[i].bobAmp;
+                if (Math.sqrt((ppx - ix) ** 2 + (ppy - iy) ** 2) <= 35) collectItem(i);
+            }
+
+            // --- ENEMIES ---
+            for (const e of enemies) {
+                if (!e.alive) {
+                    e.deathTimer -= dt;
+                    e.animFrame = e.totalFrames - 1;
+                    e.animRow = 0;
+                    e.vx = 0;
+                    continue;
+                }
+
+                e.animTimer += dt;
+                if (e.animTimer > 0.2) { e.animTimer = 0; e.animFrame = (e.animFrame + 1) % e.totalFrames; }
+                if (e.hurtTimer > 0) e.hurtTimer -= dt;
+
+                if (e.isAttacking) {
+                    e.animFrame = Math.min(e.animFrame, 1);
+                    if (e.animFrame === 0) e.animFrame = 1;
+                } else {
+                    e.animFrame = 0;
+                }
+
+                const dx = player.x - e.x;
+                const dy = player.y - e.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist > 30 && e.type !== 'whisperer') {
+                    e.facingRight = dx > 0;
+                    e.x += (dx / dist) * e.speed;
+                    if (e.type === 'parasite') e.y += (dy / dist) * e.speed * 0.7;
+                }
+
+                e.attackTimer -= dt;
+                if (dist < 40 && e.attackTimer <= 0 && player.invincibleTimer <= 0 && e.type !== 'whisperer') {
+                    player.hp -= e.damage;
+                    player.invincibleTimer = 1.0;
+                    if (!player.isInfected) setAnim('hurt', 0, 0);
+                    e.attackTimer = e.attackCooldown;
+                    e.isAttacking = true;
+                    e.animFrame = 1;
+                    setTimeout(() => { if (e.alive) { e.isAttacking = false; e.animFrame = 0; } }, 400);
+                }
+                if (e.type === 'whisperer' && dist < 100 && e.attackTimer <= 0) {
+                    player.isInfected = true;
+                    e.attackTimer = 3.0;
+                    e.isAttacking = true;
+                    e.animFrame = 1;
+                    setTimeout(() => { if (e.alive) { e.isAttacking = false; e.animFrame = 0; } }, 600);
+                }
+
+                if (e.y + e.h >= GROUND_Y) { e.y = GROUND_Y - e.h; e.onGround = true; }
+                if (e.x < 10) e.x = 10;
+                if (e.x + e.w > 842) e.x = 842 - e.w;
+            }
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if (!e.alive && e.deathTimer <= 0) {
+                    spawnItem(e.x + e.w / 2, e.y, null);
+                    enemies.splice(i, 1);
+                }
+            }
+
+            // --- BOSS ---
+            // --- BOSS ---
+            if (boss && boss.alive) {
+                // Cập nhật animation frame cho boss
+                boss.animTimer += dt;
+                if (boss.animTimer >= boss.frameDuration) {
+                    boss.animTimer = 0;
+                    // Nếu đang ở frame attack và không còn attacking, chuyển về idle
+                    if (boss.animFrame === 1 && !boss.isAttacking) {
+                        boss.animFrame = 0;
+                    }
+                }
+
+                boss.attackTimer -= dt;
+                boss.x += boss.moveDir * boss.moveSpeed;
+                if (boss.x > 300) boss.moveDir = -1;
+                if (boss.x < 30) boss.moveDir = 1;
+
+                boss.weakPointTimer -= dt;
+                if (boss.weakPointTimer <= 0 && !boss.weakPointActive && !boss.isAttacking) {
+                    boss.weakPointActive = true;
+                    boss.weakPointTimer = 2.5;
+                    boss.weakPointX = boss.x + boss.w / 2 - boss.weakPointW / 2;
+                    boss.weakPointY = boss.y + boss.h / 2 - boss.weakPointH / 2;
+                    boss.animFrame = 1;
+                    boss.isAttacking = true;
+                } else if (boss.weakPointTimer <= 0 && boss.weakPointActive) {
+                    boss.weakPointActive = false;
+                    boss.weakPointTimer = 3.0;
+                    boss.animFrame = 0;
+                    boss.isAttacking = false;
+                }
+
+                if (boss.attackTimer <= 0 && !boss.isAttacking) {
+                    boss.attackTimer = boss.attackCooldown;
+                    boss.animFrame = 1;
+                    boss.isAttacking = true;
+
+                    const attackType = Math.floor(Math.random() * 4);
+
+                    // BOSS 1 - TRỰC THĂNG
+                    if (boss.sprite === 'boss1') {
+                        switch (attackType) {
+                            case 0: // Bắn đạn đơn
+                                bossAttacks.push({
+                                    type: 'bullet',
+                                    x: boss.x + boss.w / 2,
+                                    y: boss.y + boss.h / 2,
+                                    vx: (player.x - (boss.x + boss.w / 2)) / 35,
+                                    vy: (player.y - (boss.y + boss.h / 2)) / 35,
+                                    sprite: 'boss1_spore_shot',
+                                    totalFrames: 1,
+                                    damage: 15,
+                                    life: 2.5,
+                                    size: 8,
+                                    owner: 'boss'
+                                });
+                                break;
+                            case 1: // Bắn 3 đạn rải
+                                for (let i = -1; i <= 1; i++) {
+                                    bossAttacks.push({
+                                        type: 'bullet',
+                                        x: boss.x + boss.w / 2,
+                                        y: boss.y + boss.h / 2,
+                                        vx: (player.x - (boss.x + boss.w / 2)) / 40 + i * 1.5,
+                                        vy: (player.y - (boss.y + boss.h / 2)) / 40,
+                                        sprite: 'boss1_spore_shot',
+                                        totalFrames: 1,
+                                        damage: 12,
+                                        life: 2.5,
+                                        size: 6,
+                                        owner: 'boss'
+                                    });
+                                }
+                                break;
+                            case 2: // Gọi lính
+                                spawnEnemy('soldier', boss.x + boss.w / 2, GROUND_Y - 32);
+                                break;
+                            case 3: // Đạn rơi từ trên
+                                for (let i = 0; i < 4; i++) {
+                                    bossAttacks.push({
+                                        type: 'falling',
+                                        x: player.x + (Math.random() - 0.5) * 150,
+                                        y: 20,
+                                        vx: 0,
+                                        vy: 2 + Math.random() * 2,
+                                        sprite: 'boss1_corpse_chunk',
+                                        totalFrames: 1,
+                                        damage: 12,
+                                        life: 2.0,
+                                        size: 6,
+                                        owner: 'boss'
+                                    });
+                                }
+                                break;
+                        }
+                    }
+                    // BOSS 2 - XE TĂNG NHỆN
+                    else if (boss.sprite === 'boss2') {
+                        switch (attackType) {
+                            case 0: // Bắn đạn thẳng
+                                bossAttacks.push({
+                                    type: 'bullet',
+                                    x: boss.x + boss.w / 2,
+                                    y: boss.y + boss.h / 2,
+                                    vx: (player.x - (boss.x + boss.w / 2)) / 30,
+                                    vy: (player.y - (boss.y + boss.h / 2)) / 30,
+                                    sprite: 'boss2_eye_beam',
+                                    totalFrames: 1,
+                                    damage: 18,
+                                    life: 2.5,
+                                    size: 8,
+                                    owner: 'boss'
+                                });
+                                break;
+                            case 1: // Bắn đạn xoay tròn
+                                for (let i = 0; i < 6; i++) {
+                                    const angle = (Math.PI * 2 / 6) * i;
+                                    bossAttacks.push({
+                                        type: 'bullet',
+                                        x: boss.x + boss.w / 2,
+                                        y: boss.y + boss.h / 2,
+                                        vx: Math.cos(angle) * 3,
+                                        vy: Math.sin(angle) * 3,
+                                        sprite: 'boss2_eye_beam',
+                                        totalFrames: 1,
+                                        damage: 10,
+                                        life: 2.0,
+                                        size: 5,
+                                        owner: 'boss'
+                                    });
+                                }
+                                break;
+                            case 2: // Trứng rơi
+                                bossAttacks.push({
+                                    type: 'egg',
+                                    x: player.x + (Math.random() - 0.5) * 100,
+                                    y: 30,
+                                    vx: 0,
+                                    vy: 2,
+                                    sprite: 'boss2_parasite_egg',
+                                    totalFrames: 1,
+                                    damage: 0,
+                                    life: 2.0,
+                                    size: 12,
+                                    owner: 'boss',
+                                    onHit: () => spawnEnemy('parasite', boss.x + boss.w / 2, GROUND_Y - 16)
+                                });
+                                break;
+                            case 3: // Gọi nhện
+                                spawnEnemy('spider', boss.x + boss.w / 2, GROUND_Y - 24);
+                                break;
+                        }
+                    }
+                    // BOSS 3 - KHỐI THỊT
+                    else if (boss.sprite === 'boss3') {
+                        switch (attackType) {
+                            case 0: // Bắn đạn axit
+                                bossAttacks.push({
+                                    type: 'acid',
+                                    x: boss.x + boss.w / 2,
+                                    y: boss.y + boss.h,
+                                    vx: (player.x - (boss.x + boss.w / 2)) / 35,
+                                    vy: 3,
+                                    sprite: 'boss3_acid_blob',
+                                    totalFrames: 1,
+                                    damage: 12,
+                                    life: 2.5,
+                                    size: 8,
+                                    owner: 'boss'
+                                });
+                                break;
+                            case 1: // Bắn 3 đạn
+                                for (let i = -1; i <= 1; i++) {
+                                    bossAttacks.push({
+                                        type: 'acid',
+                                        x: boss.x + boss.w / 2,
+                                        y: boss.y + boss.h,
+                                        vx: (player.x - (boss.x + boss.w / 2)) / 40 + i * 2,
+                                        vy: 2.5,
+                                        sprite: 'boss3_acid_blob',
+                                        totalFrames: 1,
+                                        damage: 10,
+                                        life: 2.5,
+                                        size: 6,
+                                        owner: 'boss'
+                                    });
+                                }
+                                break;
+                            case 2: // Vũng độc dưới đất
+                                bossAttacks.push({
+                                    type: 'toxic',
+                                    x: player.x - 40,
+                                    y: GROUND_Y - 15,
+                                    vx: 0,
+                                    vy: 0,
+                                    sprite: 'boss3_toxic_pool',
+                                    totalFrames: 1,
+                                    damage: 5,
+                                    life: 3.0,
+                                    size: 40,
+                                    damageOverTime: true,
+                                    owner: 'boss'
+                                });
+                                break;
+                            case 3: // Gọi zombie
+                                spawnEnemy('zombie', player.x + (Math.random() - 0.5) * 150, GROUND_Y - 32);
+                                break;
+                        }
+                    }
+                    // BOSS 4 - TAY ĐẬP
+                    else if (boss.sprite === 'boss4') {
+                        switch (attackType) {
+                            case 0: // Nện đất
+                                bossAttacks.push({
+                                    type: 'crush',
+                                    x: player.x - 50,
+                                    y: GROUND_Y - 20,
+                                    vx: 0,
+                                    vy: 0,
+                                    sprite: 'boss4_crush_zone',
+                                    totalFrames: 1,
+                                    damage: 25,
+                                    life: 0.4,
+                                    size: 80,
+                                    owner: 'boss'
+                                });
+                                break;
+                            case 1: // Bắn xương
+                                for (let i = -1; i <= 1; i++) {
+                                    bossAttacks.push({
+                                        type: 'bone',
+                                        x: boss.x + boss.w / 2,
+                                        y: boss.y + boss.h / 2,
+                                        vx: i * 3,
+                                        vy: 2,
+                                        sprite: 'boss4_bone_projectile',
+                                        totalFrames: 1,
+                                        damage: 15,
+                                        life: 2.5,
+                                        size: 8,
+                                        owner: 'boss'
+                                    });
+                                }
+                                break;
+                            case 2: // Máu bắn tung
+                                for (let i = 0; i < 8; i++) {
+                                    const angle = (Math.PI * 2 / 8) * i;
+                                    bossAttacks.push({
+                                        type: 'blood',
+                                        x: boss.x + boss.w / 2,
+                                        y: boss.y + boss.h / 2,
+                                        vx: Math.cos(angle) * 3,
+                                        vy: Math.sin(angle) * 3,
+                                        sprite: 'boss4_blood_spray',
+                                        totalFrames: 1,
+                                        damage: 8,
+                                        life: 1.0,
+                                        size: 5,
+                                        owner: 'boss'
+                                    });
+                                }
+                                break;
+                            case 3: // Nện đôi
+                                bossAttacks.push({
+                                    type: 'crush',
+                                    x: player.x - 100,
+                                    y: GROUND_Y - 20,
+                                    vx: 0,
+                                    vy: 0,
+                                    sprite: 'boss4_crush_zone',
+                                    totalFrames: 1,
+                                    damage: 20,
+                                    life: 0.4,
+                                    size: 70,
+                                    owner: 'boss'
+                                });
+                                bossAttacks.push({
+                                    type: 'crush',
+                                    x: player.x + 50,
+                                    y: GROUND_Y - 20,
+                                    vx: 0,
+                                    vy: 0,
+                                    sprite: 'boss4_crush_zone',
+                                    totalFrames: 1,
+                                    damage: 20,
+                                    life: 0.4,
+                                    size: 70,
+                                    owner: 'boss'
+                                });
+                                break;
+                        }
+                    }
+                    // BOSS 5 - TIM TỔ
+                    else if (boss.sprite === 'boss5') {
+                        switch (attackType) {
+                            case 0: // Bắn đạn tim
+                                bossAttacks.push({
+                                    type: 'pulse',
+                                    x: boss.x + boss.w / 2,
+                                    y: boss.y + boss.h / 2,
+                                    vx: (player.x - (boss.x + boss.w / 2)) / 35,
+                                    vy: (player.y - (boss.y + boss.h / 2)) / 35,
+                                    sprite: 'boss5_blood_pulse',
+                                    totalFrames: 1,
+                                    damage: 15,
+                                    life: 2.5,
+                                    size: 10,
+                                    owner: 'boss'
+                                });
+                                break;
+                            case 1: // Bắn 5 đạn
+                                for (let i = -2; i <= 2; i++) {
+                                    bossAttacks.push({
+                                        type: 'bullet',
+                                        x: boss.x + boss.w / 2,
+                                        y: boss.y + boss.h / 2,
+                                        vx: (player.x - (boss.x + boss.w / 2)) / 40 + i * 1.2,
+                                        vy: (player.y - (boss.y + boss.h / 2)) / 40,
+                                        sprite: 'boss5_blood_pulse',
+                                        totalFrames: 1,
+                                        damage: 10,
+                                        life: 2.5,
+                                        size: 6,
+                                        owner: 'boss'
+                                    });
+                                }
+                                break;
+                            case 2: // Bắn liên thanh
+                                for (let i = 0; i < 3; i++) {
+                                    setTimeout(() => {
+                                        if (boss && boss.alive) {
+                                            bossAttacks.push({
+                                                type: 'bullet',
+                                                x: boss.x + boss.w / 2,
+                                                y: boss.y + boss.h / 2,
+                                                vx: (player.x - (boss.x + boss.w / 2)) / 35,
+                                                vy: (player.y - (boss.y + boss.h / 2)) / 35,
+                                                sprite: 'boss5_blood_pulse',
+                                                totalFrames: 1,
+                                                damage: 12,
+                                                life: 2.5,
+                                                size: 8,
+                                                owner: 'boss'
+                                            });
+                                        }
+                                    }, i * 200);
+                                }
+                                break;
+                            case 3: // Gọi whisperer
+                                spawnEnemy('whisperer', boss.x + boss.w / 2, GROUND_Y - 40);
+                                break;
+                        }
+                    }
+
+                    // Reset attacking state after animation
+                    setTimeout(() => {
+                        if (boss && boss.alive && boss.isAttacking) {
+                            boss.animFrame = 0;
+                            boss.isAttacking = false;
+                        }
+                    }, 600);
+                }
+                // Kiểm tra boss chết
+                if (boss.hp <= 0 && !boss.isDead) {
+                    boss.isDead = true;
+                    boss.alive = false;
+                    boss.deathTimer = 1.0;
+                    boss.animFrame = 2;
+                    boss.animTimer = 0;
+                    if (boss.isFlying) {
+                        boss.deathFallTimer = 0.8; // Thời gian rơi từ trên xuống
+                    }
+                }
+            }
+
+            // Xử lý boss death (ở ngoài if boss.alive)
+            if (boss && !boss.alive) {
+                boss.deathTimer -= dt;
+
+                // Xử lý rơi cho boss bay
+                if (boss.isFlying && boss.deathFallTimer > 0) {
+                    boss.deathFallTimer -= dt;
+                    boss.y += 3 * dt * 60; // Rơi xuống
+                    if (boss.y >= GROUND_Y - boss.h) {
+                        boss.y = GROUND_Y - boss.h;
+                        boss.deathFallTimer = 0;
+                    }
+                }
+
+                // Cập nhật frame death animation
+                boss.animTimer += dt;
+                if (boss.animTimer >= boss.frameDuration && boss.animFrame < 2) {
+                    boss.animTimer = 0;
+                    boss.animFrame = 2;
+                }
+
+                // CHỈ KHI NÀO RƠI XONG VÀ DEATH TIMER HẾT MỚI SPAWN ITEM
+                if (boss.deathTimer <= 0 && boss.deathFallTimer <= 0) {
+                    for (let k = 0; k < 4; k++) {
+                        spawnItem(boss.x + boss.w / 2 + Math.random() * 100 - 50, boss.y + boss.h / 2, null);
+                    }
+                    boss = null;
+                }
+            }
+
+            // --- PLAYER INVINCIBLE ---
+            if (player.invincibleTimer > 0) player.invincibleTimer -= dt;
+
+            // ==================== PLAYER MOVEMENT ====================
+            if (player.isDead) {
+                player.vy += 0.4; player.y += player.vy;
+                player.frameTimer += dt;
+                if (player.frameTimer >= player.frameDuration) {
+                    player.frameTimer -= player.frameDuration;
+                    if (player.frame < player.totalFrames - 1) player.frame++;
+                }
+                if (player.y > GROUND_Y + 100) {
+                    player.y = GROUND_Y - player.h;
+                    player.vy = 0;
+                    player.onGround = true;
+                    player.isDead = false;
+                    player.hp = player.maxHp;
+                    setAnim('idle', 0, 0);
+                }
+                return;
+            }
+
+            // --- SHOOT STATE ---
+            if (player.anim === 'shoot') {
+                player.shootTimer -= dt;
+                player.frameTimer += dt;
+                if (player.frameTimer >= player.frameDuration) {
+                    player.frameTimer -= player.frameDuration;
+                    player.frame = (player.frame + 1) % player.totalFrames;
+                }
+                if (player.shootTimer <= 0) {
+                    setAnim(player.isInfected ? 'idle_infected' : 'idle', 0, 0);
+                }
+                // Vẫn xử lý gravity khi đang shoot
+                if (!player.onGround) player.vy += 0.5;
+                player.x += player.vx;
+                player.y += player.vy;
+                if (player.y + player.h >= GROUND_Y) {
+                    player.y = GROUND_Y - player.h;
+                    player.vy = 0;
+                    player.onGround = true;
+                }
+                if (player.x < 0) player.x = 0;
+if (player.x + player.w > 852) player.x = 852 - player.w;
+                return;
+            }
+
+            // --- HURT STATE ---
+            if (player.anim === 'hurt') {
+                player.frameTimer += dt;
+                if (player.frameTimer >= player.frameDuration) {
+                    player.frameTimer -= player.frameDuration;
+                    if (player.frame < player.totalFrames - 1) player.frame++;
+                }
+                // Vẫn xử lý gravity
+                if (!player.onGround) player.vy += 0.5;
+                player.x += player.vx;
+                player.y += player.vy;
+                if (player.y + player.h >= GROUND_Y) {
+                    player.y = GROUND_Y - player.h;
+                    player.vy = 0;
+                    player.onGround = true;
+                }
+                return;
+            }
+
+            // --- NORMAL STATE (idle, run, jump, infected variants) ---
+            player.vx = 0;
+
+            // Jump
+            if ((player.keys['w'] || player.keys['arrowup'] || player.keys[' ']) && player.onGround) {
+                player.vy = -7;
+                player.onGround = false;
+                setAnim('jump', 0, 0);
+            }
+
+            // Horizontal movement - CHỈ setAnim khi anim khác với anim hiện tại
+            const targetRunAnim = player.isInfected ? 'run_infected' : 'run';
+            const targetIdleAnim = player.isInfected ? 'idle_infected' : 'idle';
+            const speed = player.isInfected ? 1.2 : 2.5;
+
+            let isMoving = false;
+
+            if (player.keys['a'] || player.keys['arrowleft']) {
+                player.vx = -speed;
+                player.facing = -1;
+                isMoving = true;
+                // CHỈ gọi setAnim khi chưa ở anim chạy
+                if (player.onGround && player.anim !== targetRunAnim) {
+                    setAnim(targetRunAnim, 0, 0);
+                }
+            } else if (player.keys['d'] || player.keys['arrowright']) {
+                player.vx = speed;
+                player.facing = 1;
+                isMoving = true;
+                // CHỈ gọi setAnim khi chưa ở anim chạy
+                if (player.onGround && player.anim !== targetRunAnim) {
+                    setAnim(targetRunAnim, 0, 0);
+                }
+            }
+
+            // Đứng yên -> idle
+            if (!isMoving && player.onGround && player.anim !== targetIdleAnim &&
+                player.anim !== 'jump' && player.anim !== 'infected') {
+                setAnim(targetIdleAnim, 0, 0);
+            }
+
+            // === FRAME UPDATE (CHỈ THỰC HIỆN KHI KHÔNG GỌI setAnim TRONG FRAME NÀY) ===
+            player.frameTimer += dt;
+            if (player.frameTimer >= player.frameDuration) {
+                player.frameTimer -= player.frameDuration;
+
+                // Loop anims
+                if (player.anim === 'idle' || player.anim === 'idle_infected' ||
+                    player.anim === 'run' || player.anim === 'run_infected' ||
+                    player.anim === 'infected') {
+                    player.frame = (player.frame + 1) % player.totalFrames;
+                }
+                // Jump
+                else if (player.anim === 'jump') {
+                    if (player.onGround) {
+                        // Chỉ loop nếu đang đứng đất
+                    } else {
+                        if (player.frame < player.totalFrames - 1) player.frame++;
+                    }
+                }
+            }
+
+            // === GRAVITY & COLLISION ===
+            if (!player.onGround) player.vy += 0.5;
+            player.x += player.vx;
+            player.y += player.vy;
+
+            if (player.y + player.h >= GROUND_Y) {
+                player.y = GROUND_Y - player.h;
+                player.vy = 0;
+                if (!player.onGround) {
+                    player.onGround = true;
+                    if (player.anim === 'jump') {
+                        setAnim(targetIdleAnim, 0, 0);
+                    }
+                }
+            }
+
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.w > 426) player.x = 426 - player.w;
+
+            if (player.hp <= 0 && !player.isDead) {
+                setAnim('death', 0, 0);
+            }
+        }
+
+        // ==================== UPDATE EFFECTS ====================
+        function updateEffects(dt) {
+            // Update ground effects - THÊM VÀO ĐẦU HÀM
+            for (let i = groundEffects.length - 1; i >= 0; i--) {
+                const g = groundEffects[i];
+                g.life -= dt;
+                if (g.totalFrames) {
+                    g.frameTimer = (g.frameTimer || 0) + dt;
+                    if (g.frameTimer >= (g.frameDuration || 0.05)) {
+                        g.frameTimer = 0;
+                        g.frame = (g.frame + 1) % g.totalFrames;
+                    }
+                }
+                if (g.life <= 0) {
+                    groundEffects.splice(i, 1);
+                }
+            }
+            // Update shield effect
+            if (shieldActive) {
+                shieldTimer -= dt;
+
+                // Cập nhật frame shield
+                if (shieldTimer > 7) shieldFrame = 1; // Hình thành
+                else if (shieldTimer > 3) shieldFrame = 2; // Active
+                else if (shieldTimer > 1) shieldFrame = 3; // Sắp vỡ
+                else if (shieldTimer > 0) shieldFrame = 4; // Mất
+
+                if (shieldTimer <= 0) {
+                    shieldActive = false;
+                    shieldFrame = 0;
+                }
+            }
+
+            // Update power-up effect
+            if (powerUpActive) {
+                powerUpTimer -= dt;
+
+                if (powerUpTimer > 8) powerUpFrame = 1; // Tăng vũ khí
+                else if (powerUpTimer > 3) powerUpFrame = 2; // Tăng toàn thân
+                else if (powerUpTimer > 0) powerUpFrame = 3; // Active
+
+                if (powerUpTimer <= 0) {
+                    powerUpActive = false;
+                    powerUpFrame = 0;
+                }
+            }
+
+            // Update projectile effects (đạn của player)
+            for (let i = projectileEffects.length - 1; i >= 0; i--) {
+                const a = projectileEffects[i];
+                a.life -= dt;
+
+                // Nếu đã trúng đích
+                if (a.hit) {
+                    a.hitTimer -= dt;
+                    if (a.hitTimer <= 0) {
+                        projectileEffects.splice(i, 1);
+                    }
+                    continue;
+                }
+
+                // ========== LASER ==========
+                if (a.type === 'laser') {
+                    a.frameTimer = (a.frameTimer || 0) + dt;
+                    if (a.frameTimer >= a.frameDuration) {
+                        a.frameTimer = 0;
+                        a.frame++;
+                        if (a.frame >= a.totalFrames) {
+                            projectileEffects.splice(i, 1);
+                            continue;
+                        }
+                    }
+
+                    // Size theo frame: frame0=nhỏ, frame1=to, frame2=nhỏ dần
+                    if (a.frame === 0) a.size = 6;
+                    else if (a.frame === 1) a.size = 18;
+                    else if (a.frame === 2) a.size = 8;
+
+                    // Gây sát thương ở frame 1
+                    if (a.frame === 1) {
+                        for (let j = enemies.length - 1; j >= 0; j--) {
+                            const enemy = enemies[j];
+                            if (!enemy.alive) continue;
+                            if (a.hitEnemies.has(j)) continue;
+
+                            const dist = pointToLineDistance(
+                                { x: enemy.x + enemy.w / 2, y: enemy.y + enemy.h / 2 },
+                                { x: a.x, y: a.y }, { x: a.endX, y: a.endY }
+                            );
+                            if (dist < 35) {
+                                enemy.hp -= a.damage;
+                                enemy.hurtTimer = 0.2;
+                                a.hitEnemies.add(j);
+                                if (enemy.hp <= 0) {
+                                    enemy.alive = false;
+                                    enemy.animFrame = enemy.totalFrames - 1;
+                                    enemy.deathTimer = 0.6;
+                                }
+                            }
+                        }
+                        if (boss && boss.alive && !a.hitEnemies.has('boss')) {
+                            const dist = pointToLineDistance(
+                                { x: boss.x + boss.w / 2, y: boss.y + boss.h / 2 },
+                                { x: a.x, y: a.y }, { x: a.endX, y: a.endY }
+                            );
+                            if (dist < 60) {
+                                boss.hp -= a.damage;
+                                a.hitEnemies.add('boss');
+                            }
+                        }
+                    }
+                    continue;
+                }
+
+                // ========== MACHINE GUN & SPREAD ==========
+                if (a.type === 'bullet' || a.type === 'spread') {
+                    if (a.frame === 0) {
+                        a.frameTimer = (a.frameTimer || 0) + dt;
+                        if (a.frameTimer >= a.frameDuration) {
+                            a.frameTimer = 0;
+                            a.frame = 1;
+                            a.size = 10;
+                            a.life = 2.0;
+                        }
+                        a.size = 16;  // Frame 0: muzzle flash to
+                        a.damage = 0;
+                    } else if (a.frame === 1) {
+                        a.size = 10;
+                        a.damage = a.type === 'bullet' ? 10 : 8;
+                        a.x += a.vx * dt * 60;
+                        a.y += a.vy * dt * 60;
+
+                        let collided = false;
+                        for (let j = enemies.length - 1; j >= 0; j--) {
+                            const enemy = enemies[j];
+                            if (!enemy.alive) continue;
+                            if (Math.hypot(a.x - (enemy.x + enemy.w / 2), a.y - (enemy.y + enemy.h / 2)) < a.size / 2 + 15) {
+                                enemy.hp -= a.damage;
+                                enemy.hurtTimer = 0.15;
+                                collided = true;
+                                if (enemy.hp <= 0) {
+                                    enemy.alive = false;
+                                    enemy.animFrame = enemy.totalFrames - 1;
+                                    enemy.deathTimer = 0.6;
+                                }
+                                break;
+                            }
+                        }
+
+                        // Trong phần xử lý va chạm của bullet/spread/flame
+                        if (!collided && boss && boss.alive) {
+                            if (Math.hypot(a.x - (boss.x + boss.w / 2), a.y - (boss.y + boss.h / 2)) < a.size / 2 + 35) {
+                                boss.hp -= a.damage;
+                                boss.hurtFlash = 0.2;
+                                collided = true;
+
+                                // Thêm particle máu
+                                for (let p = 0; p < 5; p++) {
+                                    particles.push({
+                                        x: boss.x + boss.w / 2 + (Math.random() - 0.5) * 50,
+                                        y: boss.y + boss.h / 2 + (Math.random() - 0.5) * 40,
+                                        vx: (Math.random() - 0.5) * 3,
+                                        vy: (Math.random() - 0.5) * 3 - 1,
+                                        sprite: 'blood_particle',
+                                        life: 0.4,
+                                        size: 4
+                                    });
+                                }
+                            }
+                        }
+
+                        if (collided) {
+                            a.frame = 2;
+                            a.hit = true;
+                            a.hitTimer = 0.15;
+                            a.damage = 0;
+                            a.size = 28;
+                            // Dùng frame nổ của chính sprite đạn
+                            a.frameTimer = 0;
+                        }
+
+                        if (a.x < -50 || a.x > 500 || a.y < -50 || a.y > 300) {
+                            projectileEffects.splice(i, 1);
+                            continue;
+                        }
+                    }
+                    continue;
+                }
+
+                // ========== FLAME ==========
+                if (a.type === 'flame') {
+                    a.frameTimer = (a.frameTimer || 0) + dt;
+                    if (a.frameTimer >= a.frameDuration) {
+                        a.frameTimer = 0;
+                        if (a.frame < 2) {
+                            a.frame++;
+                        }
+                    }
+
+                    if (a.frame === 0) {
+                        a.size = 12;
+                        a.damage = 8;
+                    } else if (a.frame === 1) {
+                        a.size = 16;
+                        a.damage = 12;
+                    } else if (a.frame === 2) {
+                        a.size = 20;
+                        a.damage = 18;
+                    }
+
+                    if (!a.hit) {
+                        a.x += a.vx * dt * 60;
+                        a.y += a.vy * dt * 60;
+                    }
+
+                    if (!a.hit && a.frame === 2) {
+                        let collided = false;
+                        for (let j = enemies.length - 1; j >= 0; j--) {
+                            const enemy = enemies[j];
+                            if (!enemy.alive) continue;
+                            if (Math.hypot(a.x - (enemy.x + enemy.w / 2), a.y - (enemy.y + enemy.h / 2)) < a.size / 2 + 15) {
+                                enemy.hp -= a.damage;
+                                enemy.hurtTimer = 0.15;
+                                collided = true;
+                                if (enemy.hp <= 0) {
+                                    enemy.alive = false;
+                                    enemy.animFrame = enemy.totalFrames - 1;
+                                    enemy.deathTimer = 0.6;
+                                }
+                                break;
+                            }
+                        }
+
+                        // Trong phần xử lý va chạm của bullet/spread/flame
+                        if (!collided && boss && boss.alive) {
+                            if (Math.hypot(a.x - (boss.x + boss.w / 2), a.y - (boss.y + boss.h / 2)) < a.size / 2 + 35) {
+                                boss.hp -= a.damage;
+                                boss.hurtFlash = 0.2;
+                                collided = true;
+
+                                // Thêm particle máu
+                                for (let p = 0; p < 5; p++) {
+                                    particles.push({
+                                        x: boss.x + boss.w / 2 + (Math.random() - 0.5) * 50,
+                                        y: boss.y + boss.h / 2 + (Math.random() - 0.5) * 40,
+                                        vx: (Math.random() - 0.5) * 3,
+                                        vy: (Math.random() - 0.5) * 3 - 1,
+                                        sprite: 'blood_particle',
+                                        life: 0.4,
+                                        size: 4
+                                    });
+                                }
+                            }
+                        }
+
+                        if (collided) {
+                            a.frame = 3;
+                            a.hit = true;
+                            a.hitTimer = 0.15;
+                            a.damage = 0;
+                            a.size = 32;
+                            a.frameTimer = 0;
+                        }
+                    }
+
+                    if (!a.hit && (a.x < -50 || a.x > 500 || a.y < -50 || a.y > 300)) {
+                        projectileEffects.splice(i, 1);
+                        continue;
+                    }
+
+                    if (a.life <= 0 || (a.hit && a.hitTimer <= 0)) {
+                        projectileEffects.splice(i, 1);
+                        continue;
+                    }
+                    continue;
+                }
+
+                // ========== BOMB ==========
+                if (a.type === 'bomb') {
+                    let collided = false;
+                    a.frameTimer = (a.frameTimer || 0) + dt;
+                    if (a.frameTimer >= a.frameDuration) {
+                        a.frameTimer = 0;
+                        if (!a.exploded && a.frame < 1) {
+                            a.frame++;
+                        }
+                    }
+
+                    if (!a.exploded) {
+                        if (a.frame === 0) {
+                            a.size = 14;
+                            a.damage = 60;
+                        } else if (a.frame === 1) {
+                            a.size = 18;
+                            a.damage = 60;
+                        }
+
+                        // Rơi thẳng xuống
+                        a.y += 4 * dt * 60;
+
+                        // Kiểm tra va chạm đất
+                        if (a.y >= GROUND_Y - 20) {
+                            a.exploded = true;
+                            a.frame = 2;
+                            a.damage = 0;
+                            a.hit = true;
+                            a.hitTimer = 0.5;
+                            a.y = GROUND_Y - 20;
+
+                            // Gây sát thương vùng cho enemy xung quanh
+                            for (let j = enemies.length - 1; j >= 0; j--) {
+                                const enemy = enemies[j];
+                                if (!enemy.alive) continue;
+                                const dist = Math.hypot(a.x - (enemy.x + enemy.w / 2), a.y - (enemy.y + enemy.h / 2));
+                                if (dist < 50) {
+                                    enemy.hp -= 60;
+                                    enemy.hurtTimer = 0.3;
+                                    if (enemy.hp <= 0) {
+                                        enemy.alive = false;
+                                        enemy.animFrame = enemy.totalFrames - 1;
+                                        enemy.deathTimer = 0.6;
+                                    }
+                                }
+                            }
+                            // Trong phần xử lý va chạm của bullet/spread/flame
+                            if (!collided && boss && boss.alive) {
+                                if (Math.hypot(a.x - (boss.x + boss.w / 2), a.y - (boss.y + boss.h / 2)) < a.size / 2 + 35) {
+                                    boss.hp -= a.damage;
+                                    boss.hurtFlash = 0.2;
+                                    collided = true;
+
+                                    // Thêm particle máu
+                                    for (let p = 0; p < 5; p++) {
+                                        particles.push({
+                                            x: boss.x + boss.w / 2 + (Math.random() - 0.5) * 50,
+                                            y: boss.y + boss.h / 2 + (Math.random() - 0.5) * 40,
+                                            vx: (Math.random() - 0.5) * 3,
+                                            vy: (Math.random() - 0.5) * 3 - 1,
+                                            sprite: 'blood_particle',
+                                            life: 0.4,
+                                            size: 4
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Xử lý explosion frames
+                    if (a.exploded) {
+                        if (a.frame === 2) {
+                            a.size = 45;
+                            a.frame = 3;
+                            a.frameTimer = 0;
+                        } else if (a.frame === 3) {
+                            a.size = 65;
+                        }
+                    }
+
+                    if (a.life <= 0 || (a.hit && a.hitTimer <= 0)) {
+                        projectileEffects.splice(i, 1);
+                        continue;
+                    }
+                    continue;
+                }
+            }
+
+            // Update effects (muzzle flash, v.v.)
+            for (let i = effects.length - 1; i >= 0; i--) {
+                const e = effects[i];
+                e.life -= dt;
+                if (e.life <= 0 && !e.loop) {
+                    effects.splice(i, 1);
+                    continue;
+                }
+                if (e.loop && e.life <= 0) {
+                    e.life = e.originalLife || 0.8;
+                    e.frame = 0;
+                }
+
+                if (e.followPlayer) {
+                    e.x = player.x + player.w / 2;
+                    e.y = player.y - (e.sprite === 'effect_cure_heal' ? 20 : player.h / 2);
+                }
+
+                if (e.vx) { e.x += e.vx; e.y += e.vy; }
+
+                e.frameTimer = (e.frameTimer || 0) + dt;
+                const frameDuration = e.frameDuration || 0.08;
+                if (e.frameTimer >= frameDuration) {
+                    e.frameTimer = 0;
+                    e.frame = (e.frame + 1) % e.totalFrames;
+                }
+            }
+
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                p.x += p.vx * dt * 60;
+                p.y += p.vy * dt * 60;
+                p.vy += 2 * dt * 60;
+                if (p.life <= 0 || p.y > GROUND_Y + 50) particles.splice(i, 1);
+            }
+
+            // Update boss attacks
+            for (let i = bossAttacks.length - 1; i >= 0; i--) {
+                const a = bossAttacks[i];
+                a.life -= dt;
+
+                // Cập nhật frame animation
+                if (a.totalFrames) {
+                    a.frameTimer = (a.frameTimer || 0) + dt;
+                    const frameDuration = a.frameDuration || 0.1;
+                    if (a.frameTimer >= frameDuration) {
+                        a.frameTimer = 0;
+                        a.frame = (a.frame + 1) % a.totalFrames;
+                    }
+                }
+
+                // Di chuyển (trừ laser)
+                if (!a.isLaser) {
+                    a.x += a.vx * dt * 60;
+                    a.y += a.vy * dt * 60;
+                }
+
+                // Xử lý bomb (nếu có)
+                if (a.type === 'bomb' && !a.exploded && a.y >= GROUND_Y - 20) {
+                    a.exploded = true;
+                    a.frame = 2;
+                    a.life = 0.4;
+                    a.size = 40;
+                }
+
+                // Xử lý laser
+                if (a.isLaser && a.frame === 1) {
+                    for (let j = enemies.length - 1; j >= 0; j--) {
+                        const enemy = enemies[j];
+                        if (!enemy.alive) continue;
+                        const dist = pointToLineDistance(
+                            { x: enemy.x + enemy.w / 2, y: enemy.y + enemy.h / 2 },
+                            { x: a.x, y: a.y }, { x: a.endX, y: a.endY }
+                        );
+                        if (dist < 25) {
+                            enemy.hp -= a.damage;
+                            enemy.hurtTimer = 0.15;
+                            if (enemy.hp <= 0) {
+                                enemy.alive = false;
+                                enemy.animFrame = enemy.totalFrames - 1;
+                                enemy.deathTimer = 0.6;
+                            }
+                        }
+                    }
+                    if (boss && boss.alive) {
+                        const dist = pointToLineDistance(
+                            { x: boss.x + boss.w / 2, y: boss.y + boss.h / 2 },
+                            { x: a.x, y: a.y }, { x: a.endX, y: a.endY }
+                        );
+                        if (dist < 40) boss.hp -= a.damage;
+                    }
+                }
+
+                // ===== KIỂM TRA VA CHẠM VỚI PLAYER =====
+                if (a.owner === 'boss' && player.invincibleTimer <= 0 && !player.isDead) {
+                    let distToPlayer = 0;
+
+                    // Tính khoảng cách đến player
+                    if (a.isLaser && a.frame === 1) {
+                        distToPlayer = pointToLineDistance(
+                            { x: player.x + player.w / 2, y: player.y + player.h / 2 },
+                            { x: a.x, y: a.y }, { x: a.endX, y: a.endY }
+                        );
+                    } else {
+                        distToPlayer = Math.hypot(a.x - (player.x + player.w / 2), a.y - (player.y + player.h / 2));
+                    }
+
+                    const hitRadius = a.isLaser ? 15 : (a.size / 2 + 20);
+
+                    if (distToPlayer < hitRadius) {
+                        player.hp -= a.damage;
+                        player.invincibleTimer = 0.8;
+                        if (!player.isInfected) setAnim('hurt', 0, 0);
+
+                        // Xóa attack sau khi gây sát thương (trừ damage over time)
+                        if (a.type !== 'toxic' && a.type !== 'pulse') {
+                            bossAttacks.splice(i, 1);
+                            continue;
+                        }
+                    }
+                }
+
+                // Xử lý damage over time cho toxic pool
+                if (a.type === 'toxic' && a.damageOverTime && player.invincibleTimer <= 0) {
+                    const distToPlayer = Math.hypot(a.x - (player.x + player.w / 2), a.y - (player.y + player.h / 2));
+                    if (distToPlayer < a.size / 2 + 10) {
+                        player.hp -= a.damage * dt * 60;
+                        player.invincibleTimer = 0.2;
+                        if (!player.isInfected) setAnim('hurt', 0, 0);
+                    }
+                }
+
+                // Xóa attack hết life hoặc ra khỏi màn hình
+                if (a.life <= 0 || a.x < -100 || a.x > 550 || a.y < -100 || a.y > 400) {
+                    // Gọi onHit callback nếu có
+                    if (a.onHit) a.onHit();
+                    bossAttacks.splice(i, 1);
+                }
+
+
+            }
+
+            // Update infection level
+            if (player.isInfected) {
+                infectionLevel = Math.min(100, infectionLevel + dt * 20);
+            } else {
+                infectionLevel = Math.max(0, infectionLevel - dt * 10);
+            }
+
+            // Update overlays
+            for (let i = overlays.length - 1; i >= 0; i--) {
+                overlays[i].timer -= dt;
+                if (overlays[i].timer <= 0) overlays.splice(i, 1);
+            }
+        }
+
+        // ==================== RENDER ====================
+        function render() {
+            // SỬA: 852x480 thay vì 426x240
+            ctx.clearRect(0, 0, 852, 480);
+            const sky = ctx.createLinearGradient(0, 0, 0, 480);
+            sky.addColorStop(0, '#1a0000'); sky.addColorStop(0.5, '#0d0d0d'); sky.addColorStop(1, '#000');
+            ctx.fillStyle = sky; ctx.fillRect(0, 0, 852, 480);
+            ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0, GROUND_Y, 852, 40);
+            ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, GROUND_Y); ctx.lineTo(852, GROUND_Y); ctx.stroke();
+
+            // 1. Vẽ ITEMS (tọa độ nhân 2)
+            for (const item of items) {
+                if (item.collected) continue;
+                const bobY = Math.sin(item.bobTimer) * item.bobAmp;
+                const ix = (item.x - item.w / 2) * 2, iy = (item.y - item.h / 2 + bobY) * 2;
+                const img = imgs['item_' + item.symbol.toLowerCase()];
+                if (img && img.complete && img.naturalWidth > 0) { ctx.drawImage(img, ix, iy, item.w * 2, item.h * 2); }
+                else { ctx.fillStyle = ITEM_COLORS[item.symbol] || '#fff'; ctx.fillRect(ix, iy, item.w * 2, item.h * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.strokeRect(ix, iy, item.w * 2, item.h * 2); ctx.fillStyle = '#000'; ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center'; ctx.fillText(item.symbol, item.x * 2, (item.y + bobY) * 2 + 8); ctx.textAlign = 'left'; }
+                if (item.life < 5) { ctx.fillStyle = '#000'; ctx.fillRect(ix, iy - 12, item.w * 2, 6); ctx.fillStyle = item.life < 2 ? '#f00' : '#ff0'; ctx.fillRect(ix, iy - 12, item.w * 2 * (item.life / 15), 6); }
+            }
+
+            // 2. Vẽ GROUND EFFECTS
+            for (const g of groundEffects) {
+                const img = imgs[g.sprite];
+                if (img && img.complete) {
+                    const fw = img.naturalWidth / g.totalFrames;
+                    const fh = img.naturalHeight;
+                    ctx.drawImage(img, g.frame * fw, 0, fw, fh, (g.x - fw / 2) * 2, (g.y - fh / 2) * 2, fw * g.scale * 2, fh * g.scale * 2);
+                }
+            }
+
+            // 3. Vẽ ENEMIES (tọa độ nhân 2)
+            for (const e of enemies) {
+                const img = imgs[e.sprite];
+                if (img && img.complete && img.naturalWidth > 0) {
+                    const fw = img.naturalWidth / e.totalFrames;
+                    const fh = img.naturalHeight / e.totalRows;
+                    const sx = e.animFrame * fw;
+                    const sy = e.animRow * fh;
+
+                    if (!e.facingRight) {
+                        ctx.save(); ctx.translate((e.x + e.w) * 2, e.y * 2); ctx.scale(-1, 1);
+                        ctx.drawImage(img, sx, sy, fw, fh, 0, 0, e.w * 2, e.h * 2);
+                        ctx.restore();
+                    } else {
+                        ctx.drawImage(img, sx, sy, fw, fh, e.x * 2, e.y * 2, e.w * 2, e.h * 2);
+                    }
+
+                    if (!e.alive) {
+                        ctx.fillStyle = 'rgba(0,0,0,' + (1 - e.deathTimer / 0.6) * 0.5 + ')';
+                        ctx.fillRect(e.x * 2, e.y * 2, e.w * 2, e.h * 2);
+                    }
+                } else {
+                    ctx.fillStyle = e.alive ? '#c44' : '#444';
+                    ctx.fillRect(e.x * 2, e.y * 2, e.w * 2, e.h * 2);
+                    ctx.fillStyle = '#ff0';
+                    ctx.fillRect((e.x + e.w - 6) * 2, (e.y + 4) * 2, 8, 6);
+                }
+
+                if (e.alive && e.hp < e.maxHp) {
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(e.x * 2, e.y * 2 - 12, e.w * 2, 8);
+                    ctx.fillStyle = '#f00';
+                    ctx.fillRect(e.x * 2, e.y * 2 - 12, e.w * 2 * (e.hp / e.maxHp), 8);
+                }
+
+                if (e.hurtTimer > 0) {
+                    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                    ctx.fillRect(e.x * 2, e.y * 2, e.w * 2, e.h * 2);
+                }
+
+                ctx.fillStyle = '#fff';
+                ctx.font = '10px monospace';
+                ctx.textAlign = 'center';
+                const statusText = e.alive ? e.name : (e.name + ' ☠');
+                ctx.fillText(statusText, (e.x + e.w / 2) * 2, e.y * 2 - 8);
+                ctx.textAlign = 'left';
+            }
+
+            // 4. Vẽ BOSS (tọa độ nhân 2)
+            if (boss) {
+                const bImg = imgs[boss.sprite];
+                if (bImg && bImg.complete && bImg.naturalWidth > 0) {
+                    const fw = bImg.naturalWidth / boss.totalFrames;
+                    const fh = bImg.naturalHeight;
+                    const sx = boss.animFrame * fw;
+                    ctx.drawImage(bImg, sx, 0, fw, fh, boss.x * 2, boss.y * 2, boss.w * 2, boss.h * 2);
+
+                    if (boss.hurtFlash > 0) {
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                        ctx.fillRect(boss.x * 2, boss.y * 2, boss.w * 2, boss.h * 2);
+                        boss.hurtFlash -= 0.02;
+                    }
+                }
+                if (boss.weakPointActive) {
+                    const pulse = (Math.sin(Date.now() / 150) + 1) / 2;
+                    ctx.strokeStyle = 'rgba(255,0,0,' + (0.3 + pulse * 0.5) + ')';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(boss.weakPointX * 2, boss.weakPointY * 2, boss.weakPointW * 2, boss.weakPointH * 2);
+                }
+            }
+
+            // 5. Vẽ BOSS ATTACKS (tọa độ nhân 2)
+            for (const a of bossAttacks) {
+                const img = imgs[a.sprite];
+                if (img && img.complete) {
+                    if (a.isLaser) {
+                        const fw = img.naturalWidth;
+                        const fh = img.naturalHeight / a.totalFrames;
+                        const sy = a.frame * fh;
+                        const angle = Math.atan2(a.endY - a.y, a.endX - a.x);
+                        const length = Math.hypot(a.endX - a.x, a.endY - a.y);
+                        ctx.save();
+                        ctx.translate(a.x * 2, a.y * 2);
+                        ctx.rotate(angle);
+                        ctx.drawImage(img, 0, sy, fw, fh, 0, -(a.size / 2) * 2, length * 2, a.size * 2);
+                        ctx.restore();
+                    } else {
+                        const drawSize = (a.size || 10) * 2;
+                        ctx.drawImage(img, a.x * 2 - drawSize / 2, a.y * 2 - drawSize / 2, drawSize, drawSize);
+                    }
+                } else {
+                    ctx.fillStyle = a.color || '#ff0000';
+                    ctx.beginPath();
+                    ctx.arc(a.x * 2, a.y * 2, (a.size || 10), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 6. Vẽ PROJECTILE EFFECTS (tọa độ nhân 2)
+            for (const a of projectileEffects) {
+                const img = imgs[a.sprite];
+                if (img && img.complete) {
+                    if (a.isLaser) {
+                        const fw = img.naturalWidth;
+                        const fh = img.naturalHeight / a.totalFrames;
+                        const sy = a.frame * fh;
+                        const angle = Math.atan2(a.endY - a.y, a.endX - a.x);
+                        const length = Math.hypot(a.endX - a.x, a.endY - a.y);
+                        ctx.save();
+                        ctx.translate(a.x * 2, a.y * 2);
+                        ctx.rotate(angle);
+                        ctx.drawImage(img, 0, sy, fw, fh, 0, -(a.size / 2) * 2, length * 2, a.size * 2);
+                        ctx.restore();
+                    } else {
+                        const fw = img.naturalWidth / a.totalFrames;
+                        const fh = img.naturalHeight;
+                        const sx = a.frame * fw;
+                        ctx.drawImage(img, sx, 0, fw, fh, a.x * 2 - a.size, a.y * 2 - a.size, a.size * 2, a.size * 2);
+                    }
+                }
+            }
+
+            // 7. UI Health Bar (giữ nguyên tọa độ)
+            const healthImg = imgs['health_bar'];
+            const healthBgImg = imgs['health_bar_bg'];
+            if (healthImg && healthImg.complete && healthBgImg && healthBgImg.complete) {
+                ctx.drawImage(healthBgImg, 10, 10, 200, 40);
+                ctx.drawImage(healthImg, 10, 10, 200 * (player.hp / player.maxHp), 40);
+            } else {
+                ctx.fillStyle = '#000'; ctx.fillRect(10, 10, 200, 24);
+                ctx.fillStyle = '#0f0'; ctx.fillRect(12, 12, 196 * (player.hp / player.maxHp), 20);
+            }
+
+            // Infection Bar
+            const infImg = imgs['infection_bar'];
+            const infBgImg = imgs['infection_bar_bg'];
+            if (infImg && infImg.complete && infBgImg && infBgImg.complete) {
+                ctx.drawImage(infBgImg, 10, 56, 200, 30);
+                ctx.drawImage(infImg, 10, 56, infectionLevel * 2, 30);
+            }
+
+            // Weapon Frame
+            const wpnFrame = imgs['weapon_frame'];
+            if (wpnFrame && wpnFrame.complete) {
+                ctx.drawImage(wpnFrame, 760, 400, 80, 80);
+                ctx.fillStyle = '#fff'; ctx.font = '16px monospace'; ctx.textAlign = 'center';
+                ctx.fillText(player.currentWeapon, 800, 450);
+            }
+
+            // Boss Health Bar
+            if (boss && (boss.alive || boss.deathTimer > 0)) {
+                const bossHealthPercent = boss.hp / boss.maxHp;
+                const barWidth = 400;
+                const barHeight = 40;
+                const barX = 852 - barWidth - 20;
+                const barY = 20;
+
+                const bgImg = imgs['boss_health_bar_bg'];
+                if (bgImg && bgImg.complete) {
+                    ctx.drawImage(bgImg, barX, barY, barWidth, barHeight);
+                } else {
+                    ctx.fillStyle = '#330000';
+                    ctx.fillRect(barX, barY, barWidth, barHeight);
+                }
+
+                const fillWidth = barWidth * Math.max(0, bossHealthPercent);
+                const healthImgBoss = imgs['boss_health_bar'];
+                if (healthImgBoss && healthImgBoss.complete) {
+                    ctx.drawImage(healthImgBoss, barX, barY, fillWidth, barHeight);
+                } else {
+                    const gradient = ctx.createLinearGradient(barX, barY, barX + fillWidth, barY);
+                    gradient.addColorStop(0, '#ff0000');
+                    gradient.addColorStop(1, '#ff6600');
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(barX + 2, barY + 2, fillWidth - 4, barHeight - 4);
+                }
+
+                ctx.strokeStyle = '#ff0000';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(barX, barY, barWidth, barHeight);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 16px monospace';
+                ctx.textAlign = 'right';
+                ctx.fillText(boss.name.toUpperCase(), barX + barWidth - 10, barY - 4);
+                if (boss.alive) {
+                    ctx.fillText(Math.floor(boss.hp) + '/' + boss.maxHp, barX + barWidth - 10, barY + barHeight + 20);
+                } else {
+                    ctx.fillText('DEFEATED!', barX + barWidth - 10, barY + barHeight + 20);
+                }
+                ctx.textAlign = 'left';
+            }
+
+            // 8. Vẽ OVERLAYS
+            ctx.globalAlpha = 1;
+            for (const ov of overlays) {
+                const img = imgs[ov.sprite];
+                if (img && img.complete) {
+                    ctx.globalAlpha = ov.intensity || 0.5;
+                    ctx.drawImage(img, 0, 0, 852, 480);
+                }
+            }
+            ctx.globalAlpha = 1;
+
+            // 9. Vẽ PARTICLES
+            for (const p of particles) {
+                const img = imgs[p.sprite];
+                if (img && img.complete) {
+                    ctx.globalAlpha = p.life;
+                    ctx.drawImage(img, p.x * 2 - p.size, p.y * 2 - p.size, p.size * 2, p.size * 2);
+                }
+            }
+            ctx.globalAlpha = 1;
+
+            // 10. Vẽ hiệu ứng khiên
+            if (shieldActive && shieldFrame === 2) {
+                ctx.strokeStyle = '#44aaff';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc((player.x + player.w / 2) * 2, (player.y + player.h / 2) * 2, 70, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.globalAlpha = 0.3;
+                ctx.fillStyle = '#44aaff';
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            } else if (shieldActive && shieldFrame === 3) {
+                ctx.strokeStyle = '#ffaa44';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc((player.x + player.w / 2) * 2, (player.y + player.h / 2) * 2, 70, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.globalAlpha = 0.2;
+                ctx.fillStyle = '#ffaa44';
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+
+            // 11. Vẽ PLAYER (tọa độ nhân 2)
+            const p = player;
+            let spriteKey = p.anim;
+            let cfg;
+
+            if (transitionState === 'shield') {
+                spriteKey = 'effect_barrier_shield';
+                cfg = { frames: 4, rows: 1, speed: 0.1, loop: false };
+                const img = imgs[spriteKey];
+                if (img && img.complete) {
+                    const fw = img.naturalWidth / 4;
+                    const fh = img.naturalHeight;
+                    const sx = transitionFrame * fw;
+                    ctx.drawImage(img, sx, 0, fw, fh, p.x * 2, p.y * 2, p.w * 2, p.h * 2);
+                }
+                ctx.strokeStyle = 'rgba(0,255,0,0.4)';
+                ctx.strokeRect(p.x * 2, p.y * 2, p.w * 2, p.h * 2);
+            }
+            else if (transitionState === 'cure') {
+                spriteKey = 'effect_cure_heal';
+                cfg = { frames: 8, rows: 1, speed: 0.0625, loop: false };
+                const img = imgs[spriteKey];
+                if (img && img.complete) {
+                    const fw = img.naturalWidth / 8;
+                    const fh = img.naturalHeight;
+                    const sx = transitionFrame * fw;
+                    const offsetY = -transitionFrame * 6;
+                    ctx.drawImage(img, sx, 0, fw, fh, p.x * 2, (p.y + offsetY) * 2, p.w * 2, p.h * 2);
+                }
+                ctx.strokeStyle = 'rgba(0,255,0,0.4)';
+                ctx.strokeRect(p.x * 2, p.y * 2, p.w * 2, p.h * 2);
+            }
+            else if (transitionState === 'powerup') {
+                spriteKey = 'effect_rapidfire_boost';
+                cfg = { frames: 6, rows: 1, speed: 0.083, loop: false };
+                const img = imgs[spriteKey];
+                if (img && img.complete) {
+                    const fw = img.naturalWidth / 6;
+                    const fh = img.naturalHeight;
+                    const sx = transitionFrame * fw;
+                    ctx.drawImage(img, sx, 0, fw, fh, p.x * 2, p.y * 2, p.w * 2, p.h * 2);
+                }
+                ctx.strokeStyle = 'rgba(0,255,0,0.4)';
+                ctx.strokeRect(p.x * 2, p.y * 2, p.w * 2, p.h * 2);
+            } else {
+                if (p.isInfected && p.anim !== 'death' && p.anim !== 'idle_infected' && p.anim !== 'infected' && p.anim !== 'run_infected') {
+                    if (p.anim === 'run') spriteKey = 'run_infected';
+                    else if (p.anim === 'idle') spriteKey = 'idle_infected';
+                } else if (shieldActive && powerUpActive) {
+                    if (p.anim === 'shoot') {
+                        if (p.shootRow === 1) spriteKey = 'both_shoot_up';
+                        else if (p.shootRow === 2) spriteKey = 'both_shoot_down';
+                        else spriteKey = 'both_shoot_straight';
+                    } else {
+                        spriteKey = 'both_' + p.anim;
+                    }
+                } else if (shieldActive) {
+                    if (p.anim === 'shoot') {
+                        if (p.shootRow === 1) spriteKey = 'shield_shoot_up';
+                        else if (p.shootRow === 2) spriteKey = 'shield_shoot_down';
+                        else spriteKey = 'shield_shoot_straight';
+                    } else {
+                        spriteKey = 'shield_' + p.anim;
+                    }
+                } else if (powerUpActive) {
+                    if (p.anim === 'shoot') {
+                        if (p.shootRow === 1) spriteKey = 'powerup_shoot_up';
+                        else if (p.shootRow === 2) spriteKey = 'powerup_shoot_down';
+                        else spriteKey = 'powerup_shoot_straight';
+                    } else {
+                        spriteKey = 'powerup_' + p.anim;
+                    }
+                } else if (p.anim === 'shoot') {
+                    if (p.shootRow === 1) spriteKey = 'shoot_up';
+                    else if (p.shootRow === 2) spriteKey = 'shoot_down';
+                } else {
+                    spriteKey = p.anim;
+                }
+            }
+
+            cfg = animConfig[spriteKey];
+            if (!cfg) {
+                if (spriteKey.includes('shoot')) cfg = animConfig['shoot'];
+                else if (spriteKey.includes('jump')) cfg = animConfig['jump'];
+                else if (spriteKey.includes('run')) cfg = animConfig['run'];
+                else cfg = animConfig['idle'];
+            }
+
+            const img = imgs[spriteKey];
+            if (img && img.complete && img.naturalWidth > 0) {
+                const fw = img.naturalWidth / cfg.frames;
+                const fh = img.naturalHeight / cfg.rows;
+                const sx = p.frame * fw;
+                const sy = 0;
+
+                ctx.strokeStyle = 'rgba(0,255,0,0.4)'; ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]); ctx.strokeRect(p.x * 2, p.y * 2, p.w * 2, p.h * 2); ctx.setLineDash([]);
+
+                if (p.facing === -1) {
+                    ctx.save(); ctx.translate((p.x + p.w) * 2, p.y * 2); ctx.scale(-1, 1);
+                    ctx.drawImage(img, sx, sy, fw, fh, 0, 0, p.w * 2, p.h * 2);
+                    ctx.restore();
+                } else {
+                    ctx.drawImage(img, sx, sy, fw, fh, p.x * 2, p.y * 2, p.w * 2, p.h * 2);
+                }
+            }
+
+            if (player.invincibleTimer > 0 && Math.floor(player.invincibleTimer * 10) % 2 === 0) {
+                ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                ctx.fillRect(p.x * 2, p.y * 2, p.w * 2, p.h * 2);
+            }
+
+            ctx.fillStyle = '#000'; ctx.fillRect(p.x * 2, p.y * 2 - 20, p.w * 2, 8);
+            ctx.fillStyle = '#0f0'; ctx.fillRect(p.x * 2 + 2, p.y * 2 - 18, (p.w * 2 - 4) * (player.hp / player.maxHp), 4);
+            ctx.fillStyle = '#fff'; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+            const wpnWeapon = WEAPONS[p.currentWeapon];
+            ctx.fillText((p.isInfected ? 'ZANE*' : 'ZANE') + ' [' + (wpnWeapon ? wpnWeapon.icon : '') + ']', (p.x + p.w / 2) * 2, p.y * 2 - 8);
+            ctx.textAlign = 'left';
+
+            ctx.strokeStyle = '#0f0'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(0, GROUND_Y * 2); ctx.lineTo(852, GROUND_Y * 2); ctx.stroke(); ctx.setLineDash([]);
+
+            ctx.fillStyle = '#fff'; ctx.font = '16px monospace';
+            ctx.fillText('Enemies:' + enemies.length + ' Boss:' + (boss && boss.alive ? 'YES' : 'NO'), 480, 430);
+            ctx.fillText('HP:' + Math.round(player.hp) + '/' + player.maxHp, 480, 456);
+        }
+        // ==================== LOOP ====================
+        let lastTime = 0;
+        function loop(ts) {
+            requestAnimationFrame(loop);
+            if (!lastTime) { lastTime = ts; return; }
+            const dt = Math.min((ts - lastTime) / 1000, 0.05); lastTime = ts;
+            update(dt); render();
+            document.getElementById('a-name').textContent = player.anim;
+            document.getElementById('a-frame').textContent = player.frame + '/' + (player.totalFrames - 1);
+            document.getElementById('a-x').textContent = Math.round(player.x);
+            document.getElementById('a-y').textContent = Math.round(player.y);
+            document.getElementById('a-hp').textContent = Math.round(player.hp) + '/' + player.maxHp;
+            document.getElementById('a-item-count').textContent = items.length;
+            document.getElementById('a-bullet-count').textContent = bossAttacks.length;
+            document.getElementById('a-enemy-count').textContent = enemies.length;
+            document.getElementById('a-boss-state').textContent = boss && boss.alive ? boss.name : 'NONE';
+        }
+
+        // Start
+        setTimeout(() => { spawnItem(150, GROUND_Y - 50, 'M'); spawnItem(250, GROUND_Y - 70, 'S'); }, 1500);
+        const checkInterval = setInterval(() => { if (imgsLoaded >= imgsTotal) { clearInterval(checkInterval); updateWeaponDisplay(); requestAnimationFrame(loop); } }, 100);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,614 @@
+/* ==================== RESET & BASE ==================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #0a0a0a;
+    width: 100%;
+    height: 100vh;
+    font-family: 'Press Start 2P', monospace;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100vw;
+    max-height: 100vh;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    image-rendering: -moz-crisp-edges;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    border: none;
+}
+
+/* ==================== LOADING SCREEN ==================== */
+#loading-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    background: #000;
+    transition: opacity 0.5s ease;
+}
+
+.loading-logo {
+    width: 280px;
+    margin-bottom: 30px;
+    animation: pulse 2s infinite;
+    image-rendering: pixelated;
+}
+
+.loading-bar-container {
+    width: 320px;
+    height: 16px;
+    background: #111;
+    border: 2px solid #8B0000;
+    margin: 20px auto;
+    overflow: hidden;
+}
+
+.loading-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #660000, #cc0000, #ff2222, #cc0000, #660000);
+    background-size: 200% 100%;
+    animation: loading-shine 1.5s linear infinite;
+    width: 0%;
+    transition: width 0.3s ease;
+}
+
+@keyframes loading-shine {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.loading-text {
+    font-size: 10px;
+    color: #ff0;
+    margin-top: 10px;
+}
+
+/* ==================== GAME HUD ==================== */
+#game-hud {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 100;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+}
+
+/* BÊN TRÁI */
+#hud-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 260px;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 10px 12px;
+    border: 1px solid #444;
+    border-radius: 4px;
+    backdrop-filter: blur(2px);
+}
+
+/* HP Bar */
+#hud-hp-container {
+    position: relative;
+    width: 240px;
+    height: 28px;
+    background: #1a0000;
+    border: 1px solid #600;
+    overflow: hidden;
+}
+
+#hp-bar-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(180deg, #00ff00, #00aa00);
+    transition: width 0.2s ease;
+}
+
+#hp-text {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    font-size: 9px;
+    color: #fff;
+    z-index: 2;
+    text-shadow: 1px 1px 0 #000;
+}
+
+/* Infection Bar */
+#hud-infection-container {
+    position: relative;
+    width: 240px;
+    height: 24px;
+    background: #1a0a1a;
+    border: 1px solid #606;
+    overflow: hidden;
+}
+
+#infection-bar-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #cc00ff, #ff0099);
+    transition: width 0.2s ease;
+}
+
+#infection-text {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    font-size: 8px;
+    color: #ff0;
+    z-index: 2;
+    text-shadow: 1px 1px 0 #000;
+}
+
+/* Weapon + Lives + Bombs */
+#hud-weapon-lives {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+#hud-weapon {
+    width: 48px;
+    height: 48px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #f00;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#wpn-symbol {
+    font-size: 24px;
+    font-weight: bold;
+    color: #ff0;
+    text-shadow: 0 0 5px #f00;
+}
+
+#hud-lives,
+#hud-bombs {
+    background: rgba(0, 0, 0, 0.6);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#lives-count {
+    color: #f44;
+}
+
+#bomb-count {
+    color: #ff0;
+}
+
+/* Weapon Name */
+#hud-weapon-name {
+    margin-top: 2px;
+}
+
+#wpn-name {
+    font-size: 8px;
+    color: #ccc;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 2px 6px;
+    display: inline-block;
+}
+
+/* Score */
+#hud-score {
+    font-size: 10px;
+    margin-top: 4px;
+    color: #ff0;
+    display: flex;
+    gap: 6px;
+}
+
+#score-display {
+    color: #fff;
+}
+
+/* Stage Info */
+#hud-stage-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8px;
+    margin-top: 4px;
+    color: #aaa;
+}
+
+#stage-label {
+    color: #f80;
+}
+
+#enemies-left {
+    color: #f44;
+}
+
+/* BÊN PHẢI - BOSS HUD */
+#hud-right {
+    min-width: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+#boss-hud {
+    display: none;
+    width: 280px;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 8px 12px;
+    border: 2px solid #f00;
+    border-radius: 4px;
+}
+
+#boss-hud.active {
+    display: block;
+}
+
+#boss-bar-container {
+    position: relative;
+    width: 100%;
+    height: 20px;
+    background: #1a0000;
+    border: 1px solid #600;
+    overflow: hidden;
+}
+
+#boss-bar-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff0000, #ff6600);
+    transition: width 0.2s ease;
+}
+
+#boss-phase {
+    text-align: center;
+    font-size: 8px;
+    color: #f80;
+    margin-top: 4px;
+}
+
+/* BOSS NAME DISPLAY */
+#boss-name-display {
+    position: fixed;
+    top: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    display: none;
+    pointer-events: none;
+}
+
+#boss-name-display.active {
+    display: block;
+    animation: bossNameEnter 0.8s ease-out;
+}
+
+#boss-name-text {
+    font-size: 14px;
+    color: #f00;
+    text-shadow: 0 0 10px #800;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 8px 20px;
+    border: 2px solid #f00;
+    white-space: nowrap;
+}
+
+@keyframes bossNameEnter {
+    0% {
+        opacity: 0;
+        transform: translateX(-50%) scale(2);
+    }
+
+    50% {
+        opacity: 1;
+        transform: translateX(-50%) scale(0.9);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateX(-50%) scale(1);
+    }
+}
+
+/* STATUS BAR */
+#status-bar {
+    position: fixed;
+    bottom: 10px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 5px 12px;
+    font-size: 9px;
+    color: #0f0;
+    z-index: 100;
+    border: 1px solid #333;
+    border-radius: 4px;
+}
+
+/* WARNING OVERLAY */
+#warning-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 35;
+    display: none;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(255, 0, 0, 0.2) 100%);
+}
+
+#warning-overlay.active {
+    display: block;
+    animation: warningPulse 0.5s infinite;
+}
+
+@keyframes warningPulse {
+
+    0%,
+    100% {
+        opacity: 0.4;
+    }
+
+    50% {
+        opacity: 0.8;
+    }
+}
+
+/* PAUSE, GAME OVER, VICTORY OVERLAYS */
+#pause-overlay,
+#gameover-overlay,
+#victory-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 300;
+    flex-direction: column;
+}
+
+#pause-overlay.active,
+#gameover-overlay.active,
+#victory-overlay.active {
+    display: flex;
+}
+
+.overlay-content {
+    text-align: center;
+    color: #fff;
+    background: #111;
+    padding: 30px 50px;
+    border: 3px solid #f00;
+    box-shadow: 0 0 30px rgba(255, 0, 0, 0.3);
+}
+
+.overlay-content h1 {
+    font-size: 20px;
+    color: #f00;
+    margin-bottom: 20px;
+    text-shadow: 0 0 10px #f00;
+}
+
+#victory-overlay h1 {
+    color: #ff0;
+    text-shadow: 0 0 10px #ff0;
+}
+
+.overlay-content p {
+    font-size: 10px;
+    margin: 10px 0;
+    color: #ff0;
+}
+
+.overlay-content button {
+    display: block;
+    margin: 12px auto;
+    padding: 10px 30px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    background: #8B0000;
+    color: #fff;
+    border: 2px solid #f44;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.overlay-content button:hover {
+    background: #cc0000;
+    border-color: #fff;
+    transform: scale(1.05);
+}
+
+/* Style cho intro modal khi chuyển màn */
+.intro-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.95);
+    z-index: 4000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(8px);
+    font-family: 'Press Start 2P', monospace;
+    animation: fadeInIntro 0.5s ease;
+}
+
+@keyframes fadeInIntro {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.intro-content {
+    background: linear-gradient(135deg, #0a0000 0%, #1a0505 100%);
+    border: 3px solid #ff0000;
+    max-width: 700px;
+    width: 90%;
+    padding: 30px;
+    position: relative;
+    box-shadow: 0 0 50px rgba(255, 0, 0, 0.3);
+}
+
+.intro-title {
+    font-size: 14px;
+    color: #ff0000;
+    text-align: center;
+    margin-bottom: 25px;
+    border-bottom: 1px solid #f00;
+    padding-bottom: 12px;
+}
+
+.intro-text {
+    font-size: 10px;
+    line-height: 1.8;
+    color: #ccc;
+    margin: 20px 0;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 10px;
+}
+
+.intro-boss {
+    background: rgba(255, 0, 0, 0.1);
+    border-left: 3px solid #f00;
+    padding: 12px;
+    margin: 15px 0;
+}
+
+.intro-objective {
+    background: rgba(0, 0, 0, 0.5);
+    padding: 12px;
+    text-align: center;
+    border: 1px dashed #ff6600;
+}
+
+.intro-warning {
+    background: rgba(255, 102, 0, 0.1);
+    border-left: 3px solid #ff6600;
+    padding: 12px;
+    margin-top: 15px;
+}
+
+.intro-quote {
+    margin-top: 20px;
+    text-align: center;
+    color: #ff6666;
+    font-style: italic;
+}
+
+.intro-btn {
+    padding: 10px 25px;
+    background: #8b0000;
+    color: #fff;
+    border: 1px solid #ff0000;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.intro-btn:hover {
+    background: #cc0000;
+    transform: scale(1.02);
+}
+
+.blood-drip-intro {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #f00, #800, transparent);
+    animation: dripIntro 2s infinite;
+}
+
+@keyframes dripIntro {
+    0% {
+        opacity: 0;
+        height: 2px;
+    }
+
+    50% {
+        opacity: 1;
+        height: 5px;
+    }
+
+    100% {
+        opacity: 0;
+        height: 2px;
+    }
+}
+
+/* ANIMATIONS */
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 0.7;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.05);
+    }
+}
+
+@keyframes drip {
+        0% { opacity: 0; height: 2px; }
+        50% { opacity: 1; height: 5px; }
+        100% { opacity: 0; height: 2px; }
+    }

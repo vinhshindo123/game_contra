@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ game_title }} - Contra: Parasite Deluge</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/menu.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/horror_effects.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body class="menu-body">
+    <div id="app">
+        <!-- BACKGROUND PARALLAX -->
+        <div class="parallax-bg">
+            <div class="parallax-layer layer-far"></div>
+            <div class="parallax-layer layer-mid"></div>
+            <div class="parallax-layer layer-near"></div>
+        </div>
+
+        <!-- VIGNETTE OVERLAY -->
+        <div class="vignette-overlay"></div>
+
+        <!-- SCREEN GLITCH OVERLAY -->
+        <div id="glitch-overlay"></div>
+
+        <!-- INTRO CUTSCENE (hiện trước menu) -->
+        <div id="intro-cutscene" class="cutscene-overlay">
+            <div class="cutscene-content">
+                <div class="cutscene-text" id="cutscene-text"></div>
+                <div class="cutscene-skip">Nhấn ENTER hoặc SPACE để bỏ qua...</div>
+            </div>
+        </div>
+
+        <!-- MAIN MENU (ẩn khi intro đang chạy) -->
+        <div id="main-menu" class="menu-container" style="display:none;">
+            <!-- LOGO -->
+            <div class="logo-container">
+                <img src="{{ url_for('static', filename='assets/ui/logo.png') }}" 
+                     alt="CONTRA: HỒNG THỦY KÝ SINH" 
+                     class="game-logo"
+                     id="game-logo">
+                <div class="logo-subtitle">Parasite Deluge - The Last War</div>
+                <div class="logo-blood-drip"></div>
+            </div>
+
+            <!-- MENU ITEMS -->
+            <nav class="menu-nav" id="menu-nav">
+                <button class="menu-item btn-menu" data-action="start-game" id="btn-start">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                    <!-- <span class="menu-icon">▶</span> -->
+                    <span class="menu-text">CHƠI MỚI</span>
+                </button>
+                
+                <button class="menu-item btn-menu" data-action="continue-game" id="btn-continue" style="display: none;">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                    <!-- <span class="menu-icon">↻</span> -->
+                    <span class="menu-text">TIẾP TỤC</span>
+                </button>
+                
+                <button class="menu-item btn-menu" data-action="stage-select" id="btn-stages">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                        <!-- <span class="menu-icon">☰</span> -->
+                    <span class="menu-text">CHỌN MÀN</span>
+                </button>
+                
+                <button class="menu-item btn-menu" data-action="leaderboard" id="btn-leaderboard">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                            <!-- <span class="menu-icon">🏆</span> -->
+                    <span class="menu-text">BẢNG XẾP HẠNG</span>
+                </button>
+                
+                <button class="menu-item btn-menu" data-action="settings" id="btn-settings">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                    <!-- <span class="menu-icon">⚙</span> -->
+                    <span class="menu-text">CÀI ĐẶT</span>
+                </button>
+                
+                <button class="menu-item btn-menu" data-action="credits" id="btn-credits">
+                    <img src="{{ url_for('static', filename='assets/ui/button_normal.png') }}" class="btn-bg">
+                    <!-- <span class="menu-icon">©</span> -->
+                    <span class="menu-text">CREDITS</span>
+                </button>
+            </nav>
+
+            <!-- VERSION + ATMOSPHERE TEXT -->
+            <div class="menu-footer">
+                <p class="version-text">v{{ version }} - Kinh Dị Sinh Tồn</p>
+                <p class="atmosphere-text" id="atmosphere-text"></p>
+            </div>
+        </div>
+
+        <!-- CALIBRATION MODAL -->
+        <div id="calibration-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <h2>HIỆU CHỈNH CAMERA</h2>
+                <div class="calibration-area">
+                    <video id="calibration-video" autoplay playsinline></video>
+                    <canvas id="calibration-canvas"></canvas>
+                    <div class="calibration-guide">
+                        <p>Đưa tay trái vào giữa khung hình</p>
+                        <p class="calibration-timer" id="calibration-timer">3</p>
+                    </div>
+                </div>
+                <button class="menu-item" onclick="closeCalibration()">XONG</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/horror_effects.js') }}"></script>
+    <script>
+        // Random atmosphere text
+        const atmosphereTexts = [
+            "Cơn hồng thủy không phải nước. Nó là thịt.",
+            "Nó ở trong ngươi.",
+            "Đừng để nó biến bạn thành chúng.",
+            "Mỗi phát bắn là một nhát cắt vào tâm trí.",
+            "Chiến đấu. Trước khi ngươi quên mất mình từng là con người.",
+            "Red Talon đang gọi...",
+            "Đôi tay ngươi là vũ khí. Cũng là cánh cổng.",
+            "Ký sinh trùng đang lan trong huyết mạch.",
+        ];
+        
+        function updateAtmosphere() {
+            const el = document.getElementById('atmosphere-text');
+            if (el) {
+                el.textContent = atmosphereTexts[Math.floor(Math.random() * atmosphereTexts.length)];
+            }
+        }
+        updateAtmosphere();
+        setInterval(updateAtmosphere, 8000);
+        
+        // Intro cutscene sẽ được xử lý bởi menu.js
+    </script>
+</body>
+</html>

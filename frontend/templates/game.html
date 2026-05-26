@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ game_title }} - Chiến Đấu</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- LOADING SCREEN -->
+    <div id="loading-screen">
+        <img class="loading-logo" src="{{ url_for('static', filename='assets/ui/logo.png') }}" alt="CONTRA">
+        <div class="loading-bar-container">
+            <div id="loading-bar-fill" class="loading-bar-fill"></div>
+        </div>
+        <p id="loading-text" class="loading-text">ĐANG TẢI... 0%</p>
+    </div>
+
+    <!-- GAME CANVAS -->
+    <canvas id="gc" width="1920" height="720"></canvas>
+    <!-- HUD CHÍNH -->
+    <div id="game-hud">
+        <div id="hud-left">
+            <div id="hud-hp-container">
+                <div id="hp-bar-fill"></div>
+                <span id="hp-text">100%</span>
+            </div>
+            <div id="hud-infection-container">
+                <div id="infection-bar-fill"></div>
+                <span id="infection-text">0%</span>
+            </div>
+            <div id="hud-weapon-lives">
+                <div id="hud-weapon">
+                    <span id="wpn-symbol">M</span>
+                </div>
+                <div id="hud-lives"><span class="hud-label">❤</span><span id="lives-count">x3</span></div>
+                <div id="hud-bombs"><span class="hud-label">💣</span><span id="bomb-count">0</span></div>
+            </div>
+            <div id="hud-weapon-name"><span id="wpn-name">MACHINE GUN</span></div>
+            <div id="hud-score">SCORE: <span id="score-display">000000</span></div>
+            <div id="hud-stage-info"><span id="stage-label">MÀN 1</span> | <span id="enemies-left">QUÁI: 0</span></div>
+        </div>
+        <div id="hud-right">
+            <div id="boss-hud">
+                <div id="boss-bar-container">
+                    <div id="boss-bar-fill"></div>
+                </div>
+                <div id="boss-phase">BOSS</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOSS NAME DISPLAY -->
+    <div id="boss-name-display"><span id="boss-name-text"></span></div>
+
+    <!-- STATUS BAR -->
+    <div id="status-bar"><span id="status">🎮 ĐANG TẢI...</span></div>
+
+    <!-- WARNING OVERLAY -->
+    <div id="warning-overlay"></div>
+
+    <!-- PAUSE OVERLAY -->
+    <div id="pause-overlay">
+        <div class="overlay-content">
+            <h1>TẠM DỪNG</h1>
+            <button onclick="if(window.gameClient) window.gameClient.resume()">TIẾP TỤC</button>
+            <button onclick="if(window.gameClient) window.gameClient.quit()">THOÁT</button>
+        </div>
+    </div>
+
+    <!-- GAME OVER OVERLAY -->
+    <div id="gameover-overlay">
+        <div class="overlay-content">
+            <h1>GAME OVER</h1>
+            <p id="go-score">SCORE: 0</p>
+            <button onclick="location.reload()">CHƠI LẠI</button>
+            <button onclick="window.location.href='/stage-select'">THOÁT</button>
+        </div>
+    </div>
+
+    <!-- VICTORY OVERLAY -->
+    <div id="victory-overlay">
+        <div class="overlay-content">
+            <h1>CHIẾN THẮNG!</h1>
+            <p id="vic-score">FINAL SCORE: 0</p>
+            <button onclick="location.reload()">CHƠI LẠI</button>
+            <button onclick="window.location.href='/stage-select'">THOÁT</button>
+        </div>
+    </div>
+
+    <!-- LOAD SOCKET.IO -->
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+
+    <!-- GESTURE CONTROLLER -->
+    <script src="{{ url_for('static', filename='js/gesture-controller.js') }}"></script>
+
+    <!-- GAME SCRIPTS -->
+    <script src="{{ url_for('static', filename='js/game-config.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/game-weapons.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/game-entities.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/game-effects.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/game-player.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/game-render.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/game-main.js') }}"></script>
+
+    <script>
+        // Fix mouse coordinate issue
+        const canvasEl = document.getElementById('gc');
+        canvasEl.addEventListener('mousemove', (e) => {
+            const rect = canvasEl.getBoundingClientRect();
+            const scaleX = canvasEl.width / rect.width;
+            const scaleY = canvasEl.height / rect.height;
+            if (window.G) {
+                window.G.mouseX = (e.clientX - rect.left) * scaleX;
+                window.G.mouseY = (e.clientY - rect.top) * scaleY;
+            }
+        });
+    </script>
+</body>
+
+</html>

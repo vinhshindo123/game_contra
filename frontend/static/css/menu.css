@@ -1,0 +1,503 @@
+/* ============================================================
+   CONTRA: HỒNG THỦY KÝ SINH - Menu CSS (UPDATED)
+   ============================================================ */
+
+/* ==================== MENU BODY ==================== */
+.menu-body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100vw;
+    height: 100vh;
+    background: #0a0000;
+    overflow: hidden;
+    cursor: url('../assets/ui/menu_pointer.png') 16 16, auto;
+}
+
+/* ==================== PARALLAX BACKGROUND ==================== */
+.parallax-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+}
+
+.parallax-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 110%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.layer-far {
+    background-image: url('../assets/backgrounds/menu_parallax_far.png');
+    z-index: 1;
+    animation: parallax-far 60s linear infinite;
+}
+
+.layer-mid {
+    background-image: url('../assets/backgrounds/menu_parallax_mid.png');
+    z-index: 2;
+    animation: parallax-mid 40s linear infinite;
+}
+
+.layer-near {
+    background-image: url('../assets/backgrounds/menu_parallax_near.png');
+    z-index: 3;
+    animation: parallax-near 25s linear infinite;
+}
+
+@keyframes parallax-far {
+    0% {
+        transform: translateX(0);
+    }
+
+    100% {
+        transform: translateX(-5%);
+    }
+}
+
+@keyframes parallax-mid {
+    0% {
+        transform: translateX(0);
+    }
+
+    100% {
+        transform: translateX(-3%);
+    }
+}
+
+@keyframes parallax-near {
+    0% {
+        transform: translateX(0);
+    }
+
+    100% {
+        transform: translateX(-2%);
+    }
+}
+
+/* ==================== VIGNETTE ==================== */
+.vignette-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.7) 100%);
+    z-index: 4;
+    pointer-events: none;
+}
+
+/* ==================== GLITCH OVERLAY ==================== */
+#glitch-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s ease;
+}
+
+/* ==================== MENU CONTAINER (SCALED) ==================== */
+.menu-container {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    max-width: 700px;
+    padding: 30px;
+}
+
+.menu-scaled {
+    transform: scale(0.85);
+    transform-origin: center center;
+}
+
+/* ==================== LOGO ==================== */
+.logo-container {
+    position: relative;
+    margin-bottom: 30px;
+}
+
+.game-logo {
+    max-width: 500px;
+    height: auto;
+    filter: drop-shadow(0 0 20px rgba(139, 0, 0, 0.6));
+    animation: logo-pulse 3s ease-in-out infinite;
+}
+
+@keyframes logo-pulse {
+
+    0%,
+    100% {
+        filter: drop-shadow(0 0 20px rgba(139, 0, 0, 0.6));
+        transform: scale(1);
+    }
+
+    50% {
+        filter: drop-shadow(0 0 35px rgba(255, 0, 0, 0.8));
+        transform: scale(1.02);
+    }
+}
+
+.logo-subtitle {
+    font-size: 12px;
+    color: #888;
+    margin-top: 8px;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px rgba(139, 0, 0, 0.4);
+}
+
+.logo-blood-drip {
+    position: absolute;
+    bottom: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    height: 0;
+    background: #8B0000;
+    animation: blood-drip 4s ease-in infinite 2s;
+}
+
+@keyframes blood-drip {
+    0% {
+        height: 0;
+        opacity: 0;
+    }
+
+    20% {
+        height: 25px;
+        opacity: 1;
+    }
+
+    40% {
+        height: 25px;
+        opacity: 1;
+    }
+
+    100% {
+        height: 25px;
+        opacity: 0;
+    }
+}
+
+/* ==================== MENU NAVIGATION ==================== */
+.menu-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+/* ==================== BUTTON MENU (DÙNG ẢNH UI) ==================== */
+.menu-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 80px;
+    background: rgba(20, 0, 0, 0.8);
+    border: 2px solid #440000;
+    color: #ccc;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    min-width: 380px;
+    text-align: left;
+    overflow: hidden;
+    text-decoration: none;
+}
+
+.btn-menu {
+    background-image: url('../assets/ui/button_normal.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border: none;
+}
+
+.btn-menu:hover {
+    background-image: url('../assets/ui/button_hover.png');
+    background-size: 100% 100%;
+    color: #fff;
+    transform: scale(1.04);
+    box-shadow: 0 0 25px rgba(255, 0, 0, 0.3);
+}
+
+.btn-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    z-index: -1;
+    display: none;
+}
+
+.menu-item:hover .btn-bg {
+    content: url('../assets/ui/button_hover.png');
+}
+
+.menu-icon {
+    font-size: 22px;
+    min-width: 28px;
+    position: relative;
+    z-index: 1;
+}
+
+.menu-text {
+    letter-spacing: 2px;
+    position: relative;
+    z-index: 1;
+}
+
+.menu-hover-effect {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: #f00;
+    transition: width 0.3s ease;
+    box-shadow: 0 0 10px rgba(255, 0, 0, 0.6);
+}
+
+.menu-item:hover .menu-hover-effect {
+    width: 100%;
+}
+
+/* ==================== MENU FOOTER ==================== */
+.menu-footer {
+    margin-top: 30px;
+}
+
+.version-text {
+    font-size: 9px;
+    color: #666;
+    letter-spacing: 1px;
+}
+
+.atmosphere-text {
+    font-size: 10px;
+    color: #440000;
+    margin-top: 8px;
+    font-style: italic;
+    animation: atmosphere-fade 8s ease-in-out infinite;
+}
+
+@keyframes atmosphere-fade {
+
+    0%,
+    100% {
+        opacity: 0.4;
+        color: #440000;
+    }
+
+    50% {
+        opacity: 1;
+        color: #800;
+    }
+}
+
+/* ==================== INTRO CUTSCENE ==================== */
+.cutscene-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.95);
+    z-index: 50;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.cutscene-content {
+    max-width: 650px;
+    text-align: center;
+    padding: 30px;
+}
+
+.cutscene-text {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 13px;
+    color: #ccc;
+    line-height: 2;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+    animation: text-fade-in 0.8s ease-out;
+}
+
+@keyframes text-fade-in {
+    0% {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.cutscene-skip {
+    font-size: 9px;
+    color: #666;
+    margin-top: 25px;
+    animation: hint-pulse 2s ease-in-out infinite;
+}
+
+@keyframes hint-pulse {
+
+    0%,
+    100% {
+        opacity: 0.4;
+    }
+
+    50% {
+        opacity: 0.8;
+    }
+}
+
+/* ==================== LOADING SCREEN ==================== */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.loading-bg {
+    max-width: 500px;
+    height: auto;
+    margin-bottom: 20px;
+}
+
+.loading-bar-container {
+    width: 300px;
+    height: 12px;
+    background: #1a1a1a;
+    border: 1px solid #440000;
+    overflow: hidden;
+}
+
+.loading-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #8B0000, #ff0000);
+    transition: width 0.3s ease;
+}
+
+.loading-text {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    color: #888;
+    margin-top: 12px;
+}
+
+/* ==================== MODAL ==================== */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background: #1a0000;
+    border: 2px solid #440000;
+    padding: 25px;
+    text-align: center;
+    max-width: 550px;
+    width: 90%;
+}
+
+.modal-content h2 {
+    font-family: 'Press Start 2P', monospace;
+    color: #f00;
+    font-size: 20px;
+    margin-bottom: 18px;
+}
+
+.calibration-area {
+    position: relative;
+    width: 420px;
+    height: 320px;
+    margin: 0 auto 18px;
+    border: 1px solid #333;
+}
+
+#calibration-video {
+    width: 420px;
+    height: 320px;
+    object-fit: cover;
+}
+
+#calibration-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 420px;
+    height: 320px;
+}
+
+.calibration-guide {
+    margin-top: 8px;
+    color: #ccc;
+    font-size: 12px;
+}
+
+.calibration-timer {
+    font-size: 42px;
+    color: #f00;
+    margin-top: 8px;
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 800px) {
+    .game-logo {
+        max-width: 350px;
+    }
+
+    .menu-item {
+        min-width: 280px;
+        font-size: 13px;
+        padding: 10px 25px;
+    }
+
+    .menu-icon {
+        font-size: 18px;
+    }
+
+    .menu-scaled {
+        transform: scale(0.7);
+    }
+
+    .cutscene-text {
+        font-size: 10px;
+    }
+}

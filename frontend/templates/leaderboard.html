@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ game_title }} - Bảng Xếp Hạng</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/menu.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        .leaderboard-container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            max-width: 950px;
+            padding: 30px;
+            margin: 0 auto;
+        }
+
+        .leaderboard-title {
+            font-size: 24px;
+            color: #fc0;
+            text-shadow: 0 0 20px rgba(255, 204, 0, 0.5);
+            margin-bottom: 25px;
+            letter-spacing: 3px;
+        }
+
+        .leaderboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+
+        .leaderboard-table th {
+            font-size: 9px;
+            color: #f44;
+            padding: 12px 6px;
+            border-bottom: 2px solid #440000;
+            text-align: center;
+        }
+
+        .leaderboard-table td {
+            font-size: 10px;
+            color: #ccc;
+            padding: 12px 6px;
+            border-bottom: 1px solid #220000;
+            text-align: center;
+        }
+
+        .leaderboard-table tr:hover td {
+            background: rgba(255, 0, 0, 0.1);
+        }
+
+        .leaderboard-table .rank-1 td {
+            color: #fc0;
+        }
+
+        .leaderboard-table .rank-2 td {
+            color: #ccc;
+        }
+
+        .leaderboard-table .rank-3 td {
+            color: #c80;
+        }
+
+        .rank-icon {
+            font-size: 16px;
+        }
+
+        .loading-text {
+            color: #888;
+            font-size: 13px;
+            margin: 18px 0;
+        }
+
+        .no-scores {
+            color: #666;
+            font-size: 13px;
+            margin: 35px 0;
+        }
+
+        .back-button {
+            display: inline-block;
+            padding: 10px 35px;
+            background: rgba(20, 0, 0, 0.8);
+            border: 2px solid #440000;
+            color: #ccc;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .back-button:hover {
+            border-color: #f00;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.3);
+        }
+
+        .difficulty-filter {
+            margin-bottom: 18px;
+        }
+
+        .difficulty-btn {
+            display: inline-block;
+            padding: 7px 16px;
+            margin: 0 4px;
+            background: rgba(20, 0, 0, 0.6);
+            border: 1px solid #440000;
+            color: #888;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .difficulty-btn.active {
+            border-color: #f00;
+            color: #fff;
+            background: rgba(40, 0, 0, 0.8);
+        }
+
+        .difficulty-btn:hover {
+            border-color: #f44;
+            color: #ccc;
+        }
+
+        .stats-note {
+            font-size: 8px;
+            color: #555;
+            margin-top: 20px;
+            font-family: 'Press Start 2P', monospace;
+        }
+    </style>
+</head>
+
+<body class="menu-body">
+    <div class="parallax-bg">
+        <div class="parallax-layer layer-far"></div>
+        <div class="parallax-layer layer-mid"></div>
+        <div class="parallax-layer layer-near"></div>
+    </div>
+    <div class="vignette-overlay"></div>
+
+    <div class="leaderboard-container">
+        <h1 class="leaderboard-title">🏆 BẢNG XẾP HẠNG</h1>
+
+        <div class="difficulty-filter">
+            <button class="difficulty-btn active" onclick="filterDifficulty('ALL')">TẤT CẢ</button>
+            <button class="difficulty-btn" onclick="filterDifficulty('EASY')">DỄ</button>
+            <button class="difficulty-btn" onclick="filterDifficulty('NORMAL')">THƯỜNG</button>
+            <button class="difficulty-btn" onclick="filterDifficulty('HARD')">KHÓ</button>
+            <button class="difficulty-btn" onclick="filterDifficulty('NIGHTMARE')">ÁC MỘNG</button>
+        </div>
+
+        <div id="leaderboard-content">
+            <p class="loading-text">Đang tải bảng xếp hạng...</p>
+        </div>
+
+        <a href="/menu" class="back-button">← QUAY LẠI</a>
+        <div class="stats-note">※ Thời gian (giây) | Bắn trúng | Sát thương (k)</div>
+    </div>
+
+    <script>
+        let currentDifficulty = 'ALL';
+
+        // 📊 DỮ LIỆU MẪU ĐÃ ĐƯỢC BỔ SUNG (có thể thay bằng API thật)
+        const mockData = {
+            ALL: [
+                { player_name: "ĐỒNG ĐỘC", score: 98750, stage_reached: 5, difficulty: "NIGHTMARE", infection_max: 98, time_sec: 142, accuracy: 89, damage: 15420 },
+                { player_name: "TỬ THẦN", score: 85420, stage_reached: 5, difficulty: "NIGHTMARE", infection_max: 92, time_sec: 158, accuracy: 85, damage: 13250 },
+                { player_name: "THIÊN THU", score: 76200, stage_reached: 4, difficulty: "HARD", infection_max: 76, time_sec: 135, accuracy: 91, damage: 11800 },
+                { player_name: "BÁO ĐEN", score: 69800, stage_reached: 4, difficulty: "HARD", infection_max: 81, time_sec: 144, accuracy: 79, damage: 10550 },
+                { player_name: "HUYỀN THOẠI", score: 65400, stage_reached: 4, difficulty: "NORMAL", infection_max: 65, time_sec: 128, accuracy: 93, damage: 9700 },
+                { player_name: "RỒNG LỬA", score: 58900, stage_reached: 3, difficulty: "NORMAL", infection_max: 72, time_sec: 139, accuracy: 77, damage: 8400 },
+                { player_name: "MA CÀ RỒNG", score: 52100, stage_reached: 3, difficulty: "EASY", infection_max: 58, time_sec: 125, accuracy: 88, damage: 7650 },
+                { player_name: "KIẾM KHÁCH", score: 48700, stage_reached: 3, difficulty: "EASY", infection_max: 61, time_sec: 131, accuracy: 82, damage: 7100 },
+                { player_name: "THẦN CHẾT", score: 43200, stage_reached: 2, difficulty: "EASY", infection_max: 54, time_sec: 118, accuracy: 74, damage: 6480 },
+                { player_name: "MŨI TÊN", score: 39800, stage_reached: 2, difficulty: "NORMAL", infection_max: 59, time_sec: 143, accuracy: 69, damage: 5900 }
+            ],
+            EASY: [
+                { player_name: "MA CÀ RỒNG", score: 52100, stage_reached: 3, difficulty: "EASY", infection_max: 58, time_sec: 125, accuracy: 88, damage: 7650 },
+                { player_name: "KIẾM KHÁCH", score: 48700, stage_reached: 3, difficulty: "EASY", infection_max: 61, time_sec: 131, accuracy: 82, damage: 7100 },
+                { player_name: "THẦN CHẾT", score: 43200, stage_reached: 2, difficulty: "EASY", infection_max: 54, time_sec: 118, accuracy: 74, damage: 6480 }
+            ],
+            NORMAL: [
+                { player_name: "HUYỀN THOẠI", score: 65400, stage_reached: 4, difficulty: "NORMAL", infection_max: 65, time_sec: 128, accuracy: 93, damage: 9700 },
+                { player_name: "RỒNG LỬA", score: 58900, stage_reached: 3, difficulty: "NORMAL", infection_max: 72, time_sec: 139, accuracy: 77, damage: 8400 },
+                { player_name: "MŨI TÊN", score: 39800, stage_reached: 2, difficulty: "NORMAL", infection_max: 59, time_sec: 143, accuracy: 69, damage: 5900 }
+            ],
+            HARD: [
+                { player_name: "THIÊN THU", score: 76200, stage_reached: 4, difficulty: "HARD", infection_max: 76, time_sec: 135, accuracy: 91, damage: 11800 },
+                { player_name: "BÁO ĐEN", score: 69800, stage_reached: 4, difficulty: "HARD", infection_max: 81, time_sec: 144, accuracy: 79, damage: 10550 }
+            ],
+            NIGHTMARE: [
+                { player_name: "ĐỒNG ĐỘC", score: 98750, stage_reached: 5, difficulty: "NIGHTMARE", infection_max: 98, time_sec: 142, accuracy: 89, damage: 15420 },
+                { player_name: "TỬ THẦN", score: 85420, stage_reached: 5, difficulty: "NIGHTMARE", infection_max: 92, time_sec: 158, accuracy: 85, damage: 13250 }
+            ]
+        };
+
+        async function loadLeaderboard(difficulty) {
+            const content = document.getElementById('leaderboard-content');
+            content.innerHTML = '<p class="loading-text">Đang tải...</p>';
+
+            // Giả lập delay mạng
+            await new Promise(resolve => setTimeout(resolve, 400));
+
+            try {
+                // 🔁 Nếu bạn muốn dùng API thật, thay đoạn này
+                // let url = '/api/score/leaderboard?limit=10';
+                // if(difficulty && difficulty !== 'ALL') url += `&difficulty=${difficulty}`;
+                // const response = await fetch(url);
+                // const data = await response.json();
+
+                // SỬ DỤNG MOCK DATA (bỏ comment khi có API thật)
+                let entries = [];
+                if (difficulty === 'ALL') {
+                    entries = [...mockData.ALL];
+                } else {
+                    entries = mockData[difficulty] || [];
+                }
+
+                if (!entries.length) {
+                    content.innerHTML = '<p class="no-scores">Chưa có điểm nào. Hãy là người đầu tiên!</p>';
+                    return;
+                }
+
+                // Sắp xếp theo điểm giảm dần
+                entries.sort((a, b) => b.score - a.score);
+
+                let html = `<table class="leaderboard-table">
+                    <thead>
+                        <tr><th>HẠNG</th><th>NGƯỜI CHƠI</th><th>ĐIỂM</th>
+                            <th>MÀN</th><th>ĐỘ KHÓ</th><th>NHIỄM KHUẨN</th>
+                            <th>⏱️ THỜI GIAN</th><th>🎯 BẮN TRÚNG</th><th>💥 SÁT THƯƠNG</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+                entries.forEach((entry, index) => {
+                    const rank = index + 1;
+                    const rc = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : '';
+                    const ri = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+
+                    // Hỗ trợ cả dữ liệu cũ và mới
+                    const timeSec = entry.time_sec || (entry.time || Math.floor(Math.random() * 60) + 90);
+                    const accuracy = entry.accuracy || (entry.hit_rate || Math.floor(Math.random() * 40) + 55);
+                    const damage = entry.damage || (entry.total_damage || Math.floor(entry.score / 6.5));
+
+                    html += `<tr class="${rc}">
+                        <td><span class="rank-icon">${ri}</span></td>
+                        <td>${escapeHtml(entry.player_name || 'Unknown')}</td>
+                        <td>${entry.score.toLocaleString()}</td>
+                        <td>${entry.stage_reached || 1}/5</td>
+                        <td>${entry.difficulty || 'NORMAL'}</td>
+                        <td>${entry.infection_max || 0}%</td>
+                        <td>${timeSec}s</td>
+                        <td>${accuracy}%</td>
+                        <td>${(damage / 1000).toFixed(1)}k</td>
+                    </tr>`;
+                });
+
+                html += '</tbody></table>';
+                content.innerHTML = html;
+
+            } catch (error) {
+                console.error(error);
+                content.innerHTML = '<p class="no-scores">Không thể tải bảng xếp hạng.</p>';
+            }
+        }
+
+        function filterDifficulty(difficulty) {
+            currentDifficulty = difficulty;
+            // Cập nhật active style
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.innerText.trim() === (difficulty === 'ALL' ? 'TẤT CẢ' :
+                    difficulty === 'EASY' ? 'DỄ' : difficulty === 'NORMAL' ? 'THƯỜNG' :
+                        difficulty === 'HARD' ? 'KHÓ' : 'ÁC MỘNG')) {
+                    btn.classList.add('active');
+                }
+            });
+            loadLeaderboard(difficulty);
+        }
+
+        function escapeHtml(text) {
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+
+        // Khởi tạo với dữ liệu mặc định
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLeaderboard('ALL');
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ game_title }} - Chọn Màn</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/menu.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/horror_effects.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        .stage-select-container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            max-width: 1000px;
+            padding: 30px;
+            margin: 0 auto;
+        }
+
+        .stage-select-title {
+            font-size: 24px;
+            color: #ff0000;
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+        }
+
+        .stage-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stage-card {
+            position: relative;
+            background: rgba(20, 0, 0, 0.85);
+            border: 2px solid #440000;
+            padding: 20px 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: block;
+            min-height: 200px;
+            backdrop-filter: blur(5px);
+        }
+
+        .stage-card:hover {
+            border-color: #ff0000;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.5);
+            transform: scale(1.03);
+            background: rgba(40, 0, 0, 0.9);
+        }
+
+        .stage-card.completed {
+            border-color: #00ff00;
+            background: rgba(0, 30, 0, 0.7);
+        }
+
+        .stage-card.completed:hover {
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+        }
+
+        .stage-number {
+            font-size: 48px;
+            color: #ff0000;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+            font-weight: bold;
+        }
+
+        .stage-card.completed .stage-number {
+            color: #0f0;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        .stage-name {
+            font-size: 12px;
+            color: #e0e0e0;
+            margin: 12px 0 8px;
+            line-height: 1.3;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .stage-intro {
+            font-size: 9px;
+            color: #aaa;
+            margin: 8px 0;
+            line-height: 1.4;
+            font-style: italic;
+        }
+
+        .stage-boss {
+            font-size: 9px;
+            color: #a44;
+            margin-top: 8px;
+        }
+
+        .stage-card.completed .stage-boss {
+            color: #4a4;
+        }
+
+        .stage-status {
+            font-size: 9px;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-completed {
+            color: #0f0;
+        }
+
+        .status-available {
+            color: #fc0;
+        }
+
+        .back-button {
+            display: inline-block;
+            padding: 12px 40px;
+            background: rgba(20, 0, 0, 0.85);
+            border: 2px solid #440000;
+            color: #ccc;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .back-button:hover {
+            border-color: #f00;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.3);
+            background: rgba(40, 0, 0, 0.9);
+        }
+
+        /* Story Modal - Hiển thị cốt truyện khi chọn màn */
+        .story-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .story-modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* Opening Story Modal - Đặc biệt cho cốt truyện mở đầu */
+        .opening-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.98);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .opening-modal.active {
+            display: flex;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .story-content {
+            background: linear-gradient(135deg, #0a0000 0%, #1a0505 100%);
+            border: 3px solid #ff0000;
+            max-width: 800px;
+            width: 90%;
+            padding: 30px;
+            position: relative;
+            box-shadow: 0 0 50px rgba(255, 0, 0, 0.3);
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        .story-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 28px;
+            cursor: pointer;
+            color: #f00;
+            transition: all 0.2s;
+            width: 30px;
+            text-align: center;
+        }
+
+        .story-close:hover {
+            color: #fff;
+            text-shadow: 0 0 10px #f00;
+            transform: scale(1.1);
+        }
+
+        .story-title {
+            font-size: 14px;
+            color: #ff0000;
+            text-align: center;
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+            text-shadow: 0 0 5px rgba(255, 0, 0, 0.5);
+            border-bottom: 1px solid #f00;
+            padding-bottom: 12px;
+        }
+
+        .story-text {
+            font-size: 10px;
+            line-height: 1.8;
+            color: #ccc;
+            margin: 20px 0;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+            text-align: left;
+        }
+
+        .story-text p {
+            margin: 12px 0;
+        }
+
+        .story-text .highlight {
+            color: #ff6666;
+        }
+
+        .story-text .warning {
+            color: #ffaa44;
+        }
+
+        .story-boss {
+            background: rgba(255, 0, 0, 0.1);
+            border-left: 3px solid #f00;
+            padding: 12px;
+            margin: 15px 0;
+            font-size: 9px;
+        }
+
+        .story-boss span {
+            color: #ff8888;
+        }
+
+        .story-objective {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 12px;
+            margin: 15px 0;
+            font-size: 9px;
+            text-align: center;
+            border: 1px dashed #ff6600;
+        }
+
+        .story-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .story-btn {
+            padding: 10px 25px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .story-btn-play {
+            background: #8b0000;
+            color: #fff;
+            border: 1px solid #ff0000;
+        }
+
+        .story-btn-play:hover {
+            background: #cc0000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+            transform: scale(1.02);
+        }
+
+        .story-btn-cancel {
+            background: #222;
+            color: #ccc;
+            border: 1px solid #666;
+        }
+
+        .story-btn-cancel:hover {
+            background: #333;
+            color: #fff;
+        }
+
+        .story-btn-next {
+            background: #333;
+            color: #ff0;
+            border: 1px solid #ff6600;
+        }
+
+        .story-btn-next:hover {
+            background: #555;
+            box-shadow: 0 0 15px rgba(255, 102, 0, 0.5);
+        }
+
+        .blood-drip {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #f00, #800, transparent);
+            animation: drip 2s infinite;
+        }
+
+        @keyframes drip {
+            0% {
+                opacity: 0;
+                height: 2px;
+            }
+
+            50% {
+                opacity: 1;
+                height: 5px;
+            }
+
+            100% {
+                opacity: 0;
+                height: 2px;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .stage-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .story-text {
+                font-size: 8px;
+                max-height: 300px;
+            }
+        }
+    </style>
+</head>
+
+<body class="menu-body">
+        <audio id="stage-bgm" loop preload="auto">
+        <source src="{{ url_for('static', filename='assets/audio/stage_select_bgm.mp3') }}" type="audio/mpeg">
+    </audio>
+    <div class="parallax-bg">
+        <div class="parallax-layer layer-far"></div>
+        <div class="parallax-layer layer-mid"></div>
+        <div class="parallax-layer layer-near"></div>
+    </div>
+    <div class="vignette-overlay"></div>
+    <div id="glitch-overlay"></div>
+
+    <div class="stage-select-container">
+        <h1 class="stage-select-title">CHỌN MÀN CHƠI</h1>
+
+        <div class="stage-grid" id="stage-grid">
+            <!-- Các stage sẽ được JavaScript render -->
+        </div>
+
+        <a href="/menu" class="back-button">← QUAY LẠI</a>
+    </div>
+
+    <!-- Modal cốt truyện mở đầu -->
+    <div id="opening-modal" class="opening-modal">
+        <div class="story-content">
+            <div class="story-title">🔴 CONTRA: HỒNG THỦY KÝ SINH 🔴</div>
+            <div class="story-text" id="opening-story-text"></div>
+            <div class="story-buttons">
+                <button class="story-btn story-btn-next" id="opening-next-btn">▶ TIẾP THEO</button>
+            </div>
+            <div class="blood-drip"></div>
+        </div>
+    </div>
+
+    <!-- Modal hiển thị cốt truyện khi chọn màn -->
+    <div id="story-modal" class="story-modal">
+        <div class="story-content">
+            <div class="story-close" onclick="closeStoryModal()">✕</div>
+            <div class="story-title" id="story-modal-title">MÀN 1: THÀNH PHỐ CHẠNG VẠNG</div>
+            <div class="story-text" id="story-modal-text"></div>
+            <div class="story-buttons">
+                <button class="story-btn story-btn-cancel" onclick="closeStoryModal()">HỦY</button>
+                <button class="story-btn story-btn-play" id="story-play-btn">▶ VÀO MÀN</button>
+            </div>
+            <div class="blood-drip"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            let bgm = document.getElementById('stage-bgm');
+            let isPlaying = false;
+
+            // Thiết lập âm lượng (0.0 đến 1.0) - mặc định 0.3 cho nhẹ nhàng
+            if (bgm) {
+                bgm.volume = 0.3;
+
+                // Hàm phát nhạc (cần có tương tác từ user)
+                function tryPlay() {
+                    if (!isPlaying) {
+                        bgm.play().then(() => {
+                            isPlaying = true;
+                            console.log('🎵 Menu BGM started');
+                        }).catch(e => {
+                            console.log('⚠️ Auto-play blocked, waiting for user interaction:', e);
+                            // Chờ người dùng click bất kỳ đâu để phát
+                            document.body.addEventListener('click', function playOnClick() {
+                                bgm.play().then(() => {
+                                    isPlaying = true;
+                                    console.log('🎵 Menu BGM started (after user interaction)');
+                                }).catch(err => console.log('Still cannot play:', err));
+                                document.body.removeEventListener('click', playOnClick);
+                            }, { once: true });
+                        });
+                    }
+                }
+
+                // Thử phát ngay (có thể bị trình duyệt chặn)
+                tryPlay();
+
+                // Khi người dùng click vào menu items cũng kích hoạt nhạc nếu chưa phát
+                document.querySelectorAll('.menu-item').forEach(item => {
+                    item.addEventListener('click', function () {
+                        if (!isPlaying) {
+                            bgm.play().then(() => isPlaying = true).catch(e => console.log(e));
+                        }
+                    });
+                });
+            }
+
+            // TẠM DỪNG NHẠC KHI CHUYỂN TRANG (tùy chọn)
+            // Lưu lại trạng thái để có thể tiếp tục sau
+            window.addEventListener('beforeunload', function () {
+                if (bgm && !bgm.paused) {
+                    // Không cần làm gì, trang sẽ reload
+                }
+            });
+        })();
+        // ==================== CỐT TRUYỆN MỞ ĐẦU ====================
+        const OPENING_STORY = [
+            "NĂM 2148",
+            "",
+            "Trái Đất bị tổ chức khủng bố ngoài hành tinh <span class=\"highlight\">RED TALON</span> xâm lược.",
+            "Chúng không dùng vũ khí hủy diệt hàng loạt,",
+            "mà sử dụng một loại nấm ký sinh mang tên <span class=\"warning\">\"MIASMA\"</span>",
+            "để biến con người và môi trường thành vũ khí sống.",
+            "",
+            "Các thành phố trở thành tổ hợp kinh dị nhầy nhụa giữa thịt và thép.",
+            "",
+            "---",
+            "",
+            "Để đối phó, <span class=\"highlight\">LIÊN MINH PHÒNG THỦ TRÁI ĐẤT</span> tạo ra <span class=\"highlight\">ZANE</span> và <span class=\"highlight\">NOVA</span>",
+            "– hai siêu chiến binh được cấy ghép <span class=\"warning\">\"CHIP PHẢN XẠ THẦN KINH\"</span>.",
+            "",
+            "Công nghệ này cho phép máy móc đọc chính xác cử chỉ tay của họ,",
+            "biến đôi bàn tay trần thành <span class=\"highlight\">vũ khí chết người</span>.",
+            "",
+            "---",
+            "",
+            "NHƯNG CÓ MỘT CÁI GIÁ KHỦNG KHIẾP:",
+            "",
+            "Chip Phản Xạ càng hoạt động mạnh,",
+            "Miasma càng dễ xâm nhập qua chính những cử chỉ tay,",
+            "gây ra ảo giác và <span class=\"warning\">biến dạng cơ thể</span>.",
+            "",
+            "Cuộc chiến giờ đây là cuộc chiến kép:",
+            "• Chống lại kẻ thù bên ngoài",
+            "• Và sự <span class=\"warning\">tha hóa bên trong</span>.",
+            "",
+            "---",
+            "",
+            "Sau khi căn cứ chính bị tàn phá,",
+            "bạn đứng giữa tàn tích, nhận tín hiệu cầu cứu vỡ vụn từ <span class=\"highlight\">Đại tướng Hawk</span>.",
+            "",
+            "Bạn giơ tay khởi động bộ giáp chiến đấu – một cái vuốt nhẹ không khí.",
+            "",
+            "Dòng chữ đỏ như máu nổi lên:",
+            "",
+            "<span class=\"warning\">\"CHIẾN ĐẤU BẰNG CHÍNH ĐÔI TAY CỦA BẠN\"</span>",
+            "<span class=\"warning\">\"ĐỪNG ĐỂ NÓ BIẾN BẠN THÀNH CHÚNG\"</span>",
+            "",
+            "---",
+            "",
+            "NHIỆM VỤ CỦA BẠN:",
+            "✨ Xuyên qua 5 màn chơi khốc liệt",
+            "✨ Tiêu diệt Red Talon",
+            "✨ Giữ lấy nhân tính của chính mình",
+            "",
+            "<span class=\"highlight\">\"HÃY CHIẾN ĐẤU, CHIẾN BINH.\"</span>"
+        ];
+
+        // ==================== CỐT TRUYỆN CHO TỪNG MÀN ====================
+        const STORIES = {
+            1: {
+                title: "MÀN 1: THÀNH PHỐ CHẠNG VẠNG",
+                boss: "Trực Thăng Nhiễm Nấm",
+                objective: "Tiêu diệt 10 kẻ địch → Đối đầu với boss",
+                story: [
+                    "Màn đêm vĩnh cửu bao trùm thành phố.",
+                    "Xác người bị mạng nấm dính chặt vào tường...",
+                    "Lính Red Talon đã bị nấm ăn mòn một phần, nhưng chúng vẫn chiến đấu.",
+                    "",
+                    "Những bóng đen bất ngờ lao ra từ đống đổ nát.",
+                    "\"Xác sống\" - những nạn nhân của Miasma - tấn công bất kỳ ai còn sống.",
+                    "",
+                    "Bầu trời vang lên tiếng cánh quạt trực thăng...",
+                    "Một thứ gì đó khổng lồ đang tiến đến từ phía chân trời.",
+                    "Đó không phải trực thăng bình thường - nó bị nhiễm nấm hoàn toàn."
+                ],
+                warning: "CẢNH BÁO: Sương Miasma trong khu vực thấp. Nguy cơ lây nhiễm: THẤP"
+            },
+            2: {
+                title: "MÀN 2: CĂN CỨ NGẦM",
+                boss: "Xe Tăng Nhện",
+                objective: "Tiêu diệt 10 kẻ địch → Tiêu diệt Xe Tăng Nhện",
+                story: [
+                    "Căn cứ ngầm của Red Talon - nơi diễn ra những thí nghiệm kinh hoàng nhất.",
+                    "Hành lang trơn trượt bởi máu đen và chất nhầy không rõ nguồn gốc.",
+                    "",
+                    "Các bồn thủy tinh vỡ tan, bên trong chứa nội tạng người...",
+                    "và những thứ không còn là người nữa.",
+                    "",
+                    "\"Người thì thầm\" - sinh vật không mặt với làn da tái nhợt...",
+                    "Chúng không tấn công trực tiếp, mà thì thầm vào tai bạn.",
+                    "Một lời thì thầm cũng đủ để Miasma xâm nhập tâm trí.",
+                    "",
+                    "Sâu trong hầm tối, tiếng động cơ gầm rú vọng ra.",
+                    "Xe Tăng Nhện - vũ khí lai giữa cơ khí và sinh học - đang chờ đợi."
+                ],
+                warning: "CẢNH BÁO: Mật độ Miasma trung bình. Nguy cơ lây nhiễm: TRUNG BÌNH"
+            },
+            3: {
+                title: "MÀN 3: THÁC ĐỘC TỐ",
+                boss: "Khối Thịt Ký Sinh",
+                objective: "Tiêu diệt 10 kẻ địch → Hạ gục Khối Thịt Ký Sinh",
+                story: [
+                    "Đầm lầy nấm mốc với sương Miasma dày đặc đến mức không thể nhìn rõ.",
+                    "Từng bước chân tạo ra tiếng lép nhép trên thảm nấm thối rữa.",
+                    "",
+                    "Cây cối ở đây đã mọc đầy MẮT - chúng NHÌN bạn từ mọi phía.",
+                    "Đôi khi bạn nghe thấy tiếng khóc trẻ con từ gốc cây xa.",
+                    "",
+                    "Tìm bọt khí sạch để thở nếu không muốn Miasma ngấm vào phổi!",
+                    "",
+                    "Trung tâm đầm lầy, một khối thịt khổng lồ đang co bóp nhịp nhàng.",
+                    "Đó là Khối Thịt Ký Sinh - nơi Miasma sinh sôi mạnh nhất.",
+                    "Mỗi nhịp đập của nó lại phóng thích hàng ngàn bào tử nấm."
+                ],
+                warning: "CẢNH BÁO: Mật độ Miasma cao! Nguy cơ lây nhiễm: CAO"
+            },
+            4: {
+                title: "MÀN 4: XƯỞNG MÁU",
+                boss: "Tay Đập Đôi",
+                objective: "Tiêu diệt 12 kẻ địch → Đập tan Tay Đập Đôi",
+                story: [
+                    "Nhà máy chế biến thịt... nhưng nguyên liệu không phải gia súc.",
+                    "Băng chuyền chở xác người, vẫn còn nguyên quân phục.",
+                    "",
+                    "Máy cắt, máy băm, máy ép - tất cả đều vận hành tự động từ khi Red Talon chiếm đóng.",
+                    "Có ai đó vẫn còn sống trên băng chuyền, nhưng không thể cứu được nữa.",
+                    "",
+                    "Bức tường rung lên từng hồi. Một thứ gì đó đang đập từ bên kia.",
+                    "\"TAY ĐẬP ĐÔI\" - hai cánh tay cơ khí khổng lồ nghiền nát mọi thứ chạm vào.",
+                    "Nó không cần mắt để nhìn - nó cảm nhận rung động qua mặt đất.",
+                    "",
+                    "ĐỪNG ĐỨNG YÊN QUÁ LÂU."
+                ],
+                warning: "CẢNH BÁO: KHẨN CẤP! Miasma đã ngấm vào máy móc. Nguy cơ lây nhiễm: RẤT CAO"
+            },
+            5: {
+                title: "MÀN 5: TÂM ĐỊA NGỤC RED TALON",
+                boss: "Tim Tổ Ong",
+                objective: "Tiêu diệt 15 kẻ địch → Phá hủy trái tim của Red Talon",
+                story: [
+                    "Tử cung khổng lồ - trái tim và bộ não của Red Talon.",
+                    "Bạn đã đi quá sâu. Không còn đường lui.",
+                    "",
+                    "Tường thịt co bóp như cơ hoành, mỗi lần thở ra lại phun sương Miasma.",
+                    "Khuôn mặt người lốm đốm trên vách - họ kêu cứu, nhưng đã hóa thạch từ lâu.",
+                    "",
+                    "CÓ THỨ GÌ ĐÓ TRONG BÓNG TỐI.",
+                    "Nó không phải Red Talon. Nó đã ở đây từ trước khi con người xuất hiện.",
+                    "Nó đang dùng Red Talon làm vật chủ để lan rộng.",
+                    "",
+                    "TIM TỔ ONG - trái tim của cơn ác mộng. Đập cùng nhịp với nỗi sợ của bạn.",
+                    "Phá hủy nó... hoặc biến thành một phần của nó mãi mãi.",
+                    "",
+                    "\"KẾT THÚC CƠN ÁC MỘNG, CHIẾN BINH.\""
+                ],
+                warning: "CẢNH BÁO: Miasma bão hòa. Chip phản xạ không thể lọc hết. Nguy cơ lây nhiễm: TỬ VONG"
+            }
+        };
+
+        // ==================== KẾT TRUYỆN ====================
+        const ENDING_STORY = [
+            "<span class=\"highlight\">*** KẾT THÚC ***</span>",
+            "",
+            "Tim Tổ Ong vỡ tan trong tiếng gầm thét cuối cùng.",
+            "Sương Miasma bắt đầu tan dần...",
+            "",
+            "Bạn đứng giữa đống đổ nát, thở hổn hển.",
+            "Chip Phản Xạ trên tay vẫn còn nóng rát.",
+            "",
+            "---",
+            "",
+            "Đại tướng Hawk: \"<span class=\"warning\">Đồng chí... cậu đã làm được... Cậu đã phá hủy trái tim của chúng.</span>\"",
+            "",
+            "Giọng nói từ bộ đàn vỡ vụn, nhiễu loạn vì Miasma.",
+            "",
+            "\"<span class=\"warning\">Nhưng Red Talon không chỉ là một tổ chức... Miasma đã lan quá xa...</span>\"",
+            "",
+            "---",
+            "",
+            "Bạn nhìn xuống đôi tay mình.",
+            "Những đường gân đen chạy dọc cánh tay đang dần mờ đi,",
+            "nhưng vết sẹo vẫn còn đó - lời nhắc nhở về những gì bạn đã suýt trở thành.",
+            "",
+            "---",
+            "",
+            "<span class=\"highlight\">Nhiệm vụ chưa kết thúc.</span>",
+            "",
+            "Miasma vẫn còn đó, âm ỉ trong bóng tối.",
+            "Red Talon có thể đã mất đi trái tim, nhưng những xúc tu của chúng",
+            "vẫn còn vươn ra khắp các thành phố đổ nát.",
+            "",
+            "---",
+            "",
+            "Bạn siết chặt nắm đấm. Chip Phản Xạ sáng lên.",
+            "",
+            "<span class=\"warning\">\"CHIẾN ĐẤU BẰNG CHÍNH ĐÔI TAY CỦA BẠN\"</span>",
+            "",
+            "Và bạn bước tiếp...",
+            "",
+            "---",
+            "",
+            "<span class=\"highlight\">CẢM ƠN BẠN ĐÃ CHIẾN ĐẤU!</span>",
+            "<span class=\"highlight\">CONTRA: HỒNG THỦY KÝ SINH</span>"
+        ];
+
+        // Trạng thái mở khóa - TẠM THỜI MỞ TOÀN BỘ
+        let unlockedStages = [1, 2, 3, 4, 5];
+        let completedStages = [];
+
+        // Load dữ liệu từ localStorage (nếu có)
+        function loadProgress() {
+            try {
+                const savedCompleted = localStorage.getItem('contra_completed_stages');
+                if (savedCompleted) completedStages = JSON.parse(savedCompleted);
+            } catch (e) { console.error('Load progress error:', e); }
+        }
+
+        // Lưu trạng thái
+        function saveProgress() {
+            localStorage.setItem('contra_completed_stages', JSON.stringify(completedStages));
+        }
+
+        // Đánh dấu hoàn thành màn
+        function completeStage(stageNum) {
+            if (!completedStages.includes(stageNum)) {
+                completedStages.push(stageNum);
+                saveProgress();
+                renderStageCards();
+            }
+        }
+
+        // Lấy trạng thái của một màn
+        function getStageStatus(stageId) {
+            if (completedStages.includes(stageId)) return 'completed';
+            if (unlockedStages.includes(stageId)) return 'available';
+            return 'locked';
+        }
+
+        // Render danh sách stage cards
+        function renderStageCards() {
+            const container = document.getElementById('stage-grid');
+            if (!container) return;
+
+            const stageList = [1, 2, 3, 4, 5];
+            container.innerHTML = '';
+
+            stageList.forEach(stageId => {
+                const story = STORIES[stageId];
+                const status = getStageStatus(stageId);
+                const isCompleted = status === 'completed';
+
+                const card = document.createElement('div');
+                card.className = `stage-card ${status}`;
+                card.style.cursor = 'pointer';
+                card.onclick = () => showStoryModal(stageId);
+
+                card.innerHTML = `
+                    <div class="stage-number">${stageId}</div>
+                    <div class="stage-name">${story.title.replace('MÀN ' + stageId + ': ', '')}</div>
+                    <div class="stage-intro">${getShortIntro(stageId)}</div>
+                    <div class="stage-boss">⚔️ Boss: ${story.boss}</div>
+                    <div class="stage-status ${status === 'completed' ? 'status-completed' : 'status-available'}">
+                        ${status === 'completed' ? '✅ HOÀN THÀNH' : '⚠ SẴN SÀNG'}
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        function getShortIntro(stageId) {
+            const intros = {
+                1: '"Red Talon đã tàn phá thành phố. Xác sống tràn ngập..."',
+                2: '"Phòng thí nghiệm bỏ hoang. Tiếng thì thầm từ bóng tối..."',
+                3: '"Đầm lầy nấm mốc. Sương Miasma dày đặc..."',
+                4: '"Lò sát sinh cơ khí. Cỗ máy điên loạn..."',
+                5: '"Cung điện thịt sống. Tim Tổ Ong đang đập..."'
+            };
+            return intros[stageId] || '"Hãy chiến đấu và giữ lấy nhân tính..."';
+        }
+
+        // Hiển thị modal cốt truyện màn chơi
+        let selectedStage = 1;
+
+        function showStoryModal(stageId) {
+            window.location.href = `/game?stage=${stageId}`;
+        }
+
+        function closeStoryModal() {
+            const modal = document.getElementById('story-modal');
+            modal.classList.remove('active');
+        }
+
+        // Hiển thị cốt truyện mở đầu
+        let openingStep = 0;
+        const OPENING_STEPS = [];
+
+        // Chia cốt truyện thành các trang
+        function buildOpeningPages() {
+            const pages = [];
+            let currentPage = [];
+
+            for (const line of OPENING_STORY) {
+                if (line === "---") {
+                    if (currentPage.length > 0) {
+                        pages.push([...currentPage]);
+                        currentPage = [];
+                    }
+                } else {
+                    currentPage.push(line);
+                }
+            }
+            if (currentPage.length > 0) pages.push(currentPage);
+            return pages;
+        }
+
+        const openingPages = buildOpeningPages();
+        let currentPageIndex = 0;
+
+        function showOpeningStory() {
+            const modal = document.getElementById('opening-modal');
+            const textContainer = document.getElementById('opening-story-text');
+            const nextBtn = document.getElementById('opening-next-btn');
+
+            if (!modal || !textContainer) return;
+
+            currentPageIndex = 0;
+
+            function updatePage() {
+                if (currentPageIndex >= openingPages.length) {
+                    // Kết thúc cốt truyện mở đầu
+                    modal.classList.remove('active');
+                    localStorage.setItem('opening_seen', 'true');
+                    return;
+                }
+
+                const page = openingPages[currentPageIndex];
+                textContainer.innerHTML = page.map(line => `<p>${line}</p>`).join('');
+
+                if (currentPageIndex === openingPages.length - 1) {
+                    nextBtn.textContent = '▶ BẮT ĐẦU';
+                } else {
+                    nextBtn.textContent = '▶ TIẾP THEO';
+                }
+            }
+
+            nextBtn.onclick = () => {
+                currentPageIndex++;
+                updatePage();
+            };
+
+            modal.classList.add('active');
+            updatePage();
+        }
+
+        function playGlitchSoundEffect() {
+            const overlay = document.getElementById('glitch-overlay');
+            if (overlay) {
+                overlay.style.animation = 'none';
+                overlay.offsetHeight;
+                overlay.style.animation = 'glitchFlash 0.15s 2';
+                setTimeout(() => {
+                    overlay.style.animation = '';
+                }, 300);
+            }
+        }
+
+        // Thêm hiệu ứng CSS cho glitch
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes glitchFlash {
+                0% { background: rgba(255,0,0,0); }
+                25% { background: rgba(255,0,0,0.3); }
+                50% { background: rgba(0,255,0,0.2); }
+                75% { background: rgba(255,0,0,0.3); }
+                100% { background: rgba(255,0,0,0); }
+            }
+            #glitch-overlay {
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                pointer-events: none; z-index: 999; background: transparent;
+            }
+            .quote {
+                margin-top: 15px;
+                text-align: center;
+                color: #ff6666;
+                font-style: italic;
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Đóng modal bằng phím ESC
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeStoryModal();
+                const openingModal = document.getElementById('opening-modal');
+                if (openingModal) openingModal.classList.remove('active');
+            }
+        });
+
+        // Click outside để đóng modal
+        document.getElementById('story-modal').addEventListener('click', function (e) {
+            if (e.target === this) {
+                closeStoryModal();
+            }
+        });
+
+        // Kiểm tra xem đã xem cốt truyện mở đầu chưa
+        const hasSeenOpening = localStorage.getItem('opening_seen');
+
+        // Khởi tạo
+        loadProgress();
+        renderStageCards();
+
+        // Hàm public để gọi từ game khi hoàn thành màn
+        window.GameProgress = {
+            completeStage: completeStage,
+            getCompletedStages: () => [...completedStages],
+            getUnlockedStages: () => [...unlockedStages],
+            showEnding: function () {
+                // Hiển thị kết truyện
+                const modal = document.createElement('div');
+                modal.className = 'opening-modal';
+                modal.style.zIndex = '3000';
+                modal.innerHTML = `
+                    <div class="story-content">
+                        <div class="story-title">🎮 KẾT THÚC 🎮</div>
+                        <div class="story-text" id="ending-text"></div>
+                        <div class="story-buttons">
+                            <button class="story-btn story-btn-play" id="ending-ok-btn">▶ KẾT THÚC</button>
+                        </div>
+                        <div class="blood-drip"></div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+
+                const textContainer = modal.querySelector('#ending-text');
+                textContainer.innerHTML = ENDING_STORY.map(line => `<p>${line}</p>`).join('');
+
+                const okBtn = modal.querySelector('#ending-ok-btn');
+                okBtn.onclick = () => {
+                    modal.remove();
+                    window.location.href = '/stage-select';
+                };
+
+                modal.classList.add('active');
+            },
+            resetProgress: () => {
+                completedStages = [];
+                saveProgress();
+                renderStageCards();
+            }
+        };
+
+        console.log('🎭 Stage select loaded - All stages unlocked temporarily');
+        console.log('   Unlocked stages:', unlockedStages);
+        console.log('   Completed stages:', completedStages);
+    </script>
+</body>
+
+</html>

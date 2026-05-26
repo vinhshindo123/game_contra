@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ game_title }} - Cài Đặt</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/menu.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        .settings-container {
+            position: relative; z-index: 10; text-align: center;
+            max-width: 550px; padding: 30px; margin: 0 auto;
+        }
+        .settings-title {
+            font-size: 24px; color: #fff;
+            text-shadow: 0 0 15px rgba(255,255,255,0.3); margin-bottom: 25px; letter-spacing: 3px;
+        }
+        .settings-section {
+            background: rgba(20,0,0,0.8); border: 1px solid #440000;
+            padding: 18px; margin-bottom: 18px; text-align: left;
+        }
+        .section-title {
+            font-size: 13px; color: #f44; margin-bottom: 12px;
+            padding-bottom: 8px; border-bottom: 1px solid #330000;
+        }
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 0; border-bottom: 1px solid #1a0000;
+        }
+        .setting-label { font-size: 10px; color: #ccc; }
+        .setting-value { font-size: 9px; color: #888; }
+        input[type="range"] {
+            width: 180px; height: 5px; background: #440000; border-radius: 3px; outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 18px; height: 18px;
+            background: #f00; border-radius: 50%; cursor: pointer;
+            box-shadow: 0 0 10px rgba(255,0,0,0.5);
+        }
+        .btn-settings {
+            display: inline-block; padding: 8px 25px;
+            background: rgba(20,0,0,0.8); border: 2px solid #440000; color: #ccc;
+            font-family: 'Press Start 2P', monospace; font-size: 10px;
+            cursor: pointer; transition: all 0.3s ease; margin: 4px;
+        }
+        .btn-settings:hover { border-color: #f00; color: #fff; box-shadow: 0 0 15px rgba(255,0,0,0.3); }
+        .back-button {
+            display: inline-block; padding: 10px 35px; margin-top: 18px;
+            background: rgba(20,0,0,0.8); border: 2px solid #440000; color: #ccc;
+            font-family: 'Press Start 2P', monospace; font-size: 12px;
+            text-decoration: none; cursor: pointer; transition: all 0.3s ease;
+        }
+        .back-button:hover { border-color: #f00; color: #fff; box-shadow: 0 0 20px rgba(255,0,0,0.3); }
+        .save-message { color: #0f0; font-size: 9px; margin-top: 8px; opacity: 0; transition: opacity 0.3s ease; }
+        .save-message.show { opacity: 1; }
+    </style>
+</head>
+<body class="menu-body">
+    <div class="parallax-bg">
+        <div class="parallax-layer layer-far"></div>
+        <div class="parallax-layer layer-mid"></div>
+        <div class="parallax-layer layer-near"></div>
+    </div>
+    <div class="vignette-overlay"></div>
+
+    <div class="settings-container">
+        <h1 class="settings-title">⚙ CÀI ĐẶT</h1>
+        
+        <!-- AUDIO -->
+        <div class="settings-section">
+            <div class="section-title">🔊 ÂM THANH</div>
+            <div class="setting-row">
+                <span class="setting-label">Âm lượng chính</span>
+                <span class="setting-value" id="master-volume-value">80%</span>
+            </div>
+            <div class="setting-row">
+                <input type="range" min="0" max="100" value="80" id="master-volume" oninput="updateVolume('master',this.value)">
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">Nhạc nền</span>
+                <span class="setting-value" id="music-volume-value">60%</span>
+            </div>
+            <div class="setting-row">
+                <input type="range" min="0" max="100" value="60" id="music-volume" oninput="updateVolume('music',this.value)">
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">Hiệu ứng âm thanh</span>
+                <span class="setting-value" id="sfx-volume-value">80%</span>
+            </div>
+            <div class="setting-row">
+                <input type="range" min="0" max="100" value="80" id="sfx-volume" oninput="updateVolume('sfx',this.value)">
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">Âm thanh nền</span>
+                <span class="setting-value" id="ambient-volume-value">50%</span>
+            </div>
+            <div class="setting-row">
+                <input type="range" min="0" max="100" value="50" id="ambient-volume" oninput="updateVolume('ambient',this.value)">
+            </div>
+        </div>
+        
+        <!-- GESTURE -->
+        <div class="settings-section">
+            <div class="section-title">✋ ĐIỀU KHIỂN CỬ CHỈ</div>
+            <div class="setting-row">
+                <span class="setting-label">Độ nhạy cử chỉ</span>
+                <span class="setting-value" id="sensitivity-value">Trung bình</span>
+            </div>
+            <div class="setting-row">
+                <input type="range" min="1" max="3" value="2" id="gesture-sensitivity" oninput="updateSensitivity(this.value)">
+            </div>
+            <div class="setting-row" style="justify-content:center;gap:8px;">
+                <button class="btn-settings" onclick="startCalibration()">📷 HIỆU CHỈNH CAMERA</button>
+                <button class="btn-settings" onclick="resetCalibration()">↩ ĐẶT LẠI</button>
+            </div>
+        </div>
+        
+        <!-- DISPLAY -->
+        <div class="settings-section">
+            <div class="section-title">🖥 HIỂN THỊ</div>
+            <div class="setting-row">
+                <span class="setting-label">Hiệu ứng kinh dị</span>
+                <span class="setting-value" id="horror-effects-value">BẬT</span>
+            </div>
+            <div class="setting-row">
+                <button class="btn-settings" onclick="toggleHorrorEffects()" id="horror-toggle-btn">TẮT HIỆU ỨNG KINH DỊ</button>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label">Độ rung màn hình</span>
+                <span class="setting-value" id="shake-value">50%</span>
+            </div>
+            <div class="setting-row">
+                <input type="range" min="0" max="100" value="50" id="screen-shake" oninput="updateShake(this.value)">
+            </div>
+        </div>
+        
+        <p class="save-message" id="save-message">Đã lưu cài đặt!</p>
+        <a href="/menu" class="back-button">← QUAY LẠI</a>
+    </div>
+
+    <script>
+        const settings = JSON.parse(localStorage.getItem('contra_settings') || '{}');
+        if(settings.masterVolume) document.getElementById('master-volume').value = settings.masterVolume;
+        if(settings.musicVolume) document.getElementById('music-volume').value = settings.musicVolume;
+        if(settings.sfxVolume) document.getElementById('sfx-volume').value = settings.sfxVolume;
+        if(settings.ambientVolume) document.getElementById('ambient-volume').value = settings.ambientVolume;
+        if(settings.sensitivity) document.getElementById('gesture-sensitivity').value = settings.sensitivity;
+        if(settings.screenShake) document.getElementById('screen-shake').value = settings.screenShake;
+        updateAllDisplayValues();
+        
+        function updateVolume(type, value) {
+            document.getElementById(type+'-volume-value').textContent = value+'%';
+            saveSettings();
+        }
+        function updateSensitivity(value) {
+            const labels = ['Thấp','Trung bình','Cao'];
+            document.getElementById('sensitivity-value').textContent = labels[value-1];
+            saveSettings();
+        }
+        function updateShake(value) {
+            document.getElementById('shake-value').textContent = value+'%';
+            saveSettings();
+        }
+        function updateAllDisplayValues() {
+            document.getElementById('master-volume-value').textContent = document.getElementById('master-volume').value+'%';
+            document.getElementById('music-volume-value').textContent = document.getElementById('music-volume').value+'%';
+            document.getElementById('sfx-volume-value').textContent = document.getElementById('sfx-volume').value+'%';
+            document.getElementById('ambient-volume-value').textContent = document.getElementById('ambient-volume').value+'%';
+            document.getElementById('shake-value').textContent = document.getElementById('screen-shake').value+'%';
+            const sensLabels = ['Thấp','Trung bình','Cao'];
+            document.getElementById('sensitivity-value').textContent = sensLabels[document.getElementById('gesture-sensitivity').value-1];
+        }
+        function saveSettings() {
+            const newSettings = {
+                masterVolume: document.getElementById('master-volume').value,
+                musicVolume: document.getElementById('music-volume').value,
+                sfxVolume: document.getElementById('sfx-volume').value,
+                ambientVolume: document.getElementById('ambient-volume').value,
+                sensitivity: document.getElementById('gesture-sensitivity').value,
+                screenShake: document.getElementById('screen-shake').value,
+                horrorEffects: localStorage.getItem('contra_horror_disabled')!=='true',
+            };
+            localStorage.setItem('contra_settings', JSON.stringify(newSettings));
+            const msg = document.getElementById('save-message');
+            msg.classList.add('show'); setTimeout(()=>msg.classList.remove('show'),2000);
+        }
+        function toggleHorrorEffects() {
+            const disabled = localStorage.getItem('contra_horror_disabled')==='true';
+            const newState = !disabled;
+            localStorage.setItem('contra_horror_disabled', newState?'true':'false');
+            const btn = document.getElementById('horror-toggle-btn');
+            const value = document.getElementById('horror-effects-value');
+            if(newState){ btn.textContent='BẬT HIỆU ỨNG KINH DỊ'; value.textContent='TẮT'; }
+            else { btn.textContent='TẮT HIỆU ỨNG KINH DỊ'; value.textContent='BẬT'; }
+            saveSettings();
+        }
+        function startCalibration() { window.location.href = '/game?calibrate=1'; }
+        function resetCalibration() {
+            localStorage.removeItem('contra_calibrated'); localStorage.removeItem('contra_settings');
+            alert('Đã đặt lại cài đặt về mặc định!'); location.reload();
+        }
+        const horrorDisabled = localStorage.getItem('contra_horror_disabled')==='true';
+        document.getElementById('horror-toggle-btn').textContent = horrorDisabled?'BẬT HIỆU ỨNG KINH DỊ':'TẮT HIỆU ỨNG KINH DỊ';
+        document.getElementById('horror-effects-value').textContent = horrorDisabled?'TẮT':'BẬT';
+    </script>
+</body>
+</html>
